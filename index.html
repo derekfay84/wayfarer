@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wayfarer's Fortune</title>
+<meta name="claude:search" content="An original trading and adventure game set on a hand-drawn frontier map of five regions and twenty-five towns. Players buy and sell goods between towns as market news shifts prices, take delivery contracts, run warehouses and stalls, choose safe or risky routes, deal with tolls, storms, smugglers and rival traders, hire sellswords with combat roles, fight raiders in tactical turn-based battles, rule conquered towns, join one of two rival guilds and chase four endings. A merchant RPG in the style of classic browser trading games.">
+<style>
+:root{--bg:#1c1814;--panel:#2a241d;--panel2:#332b22;--ink:#f0e6d2;--muted:#a8997f;--acc:#e0a943;--bad:#e06a5f;--good:#8fc77a;--line:#4a3f31}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+#top{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:8px 14px;background:#14110e;border-bottom:1px solid var(--line)}
+#top b{color:var(--acc);font-weight:600}
+#top .title{font-family:Georgia,serif;font-size:18px;color:var(--acc);margin-right:8px}
+.bar{display:inline-block;width:70px;height:7px;background:#0006;border-radius:4px;vertical-align:middle;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--good)}
+#main{display:flex;gap:12px;padding:12px;align-items:flex-start;max-width:1440px;margin:0 auto}
+#left{flex:1 1 960px;min-width:0}
+#map,#scene{width:100%;height:auto;display:block;border-radius:8px;box-shadow:0 4px 24px #0009}#map{cursor:pointer}
+#stage{position:relative}
+#speed{position:absolute;top:14px;right:14px;display:none;gap:4px;align-items:center;background:#1c1814cc;padding:5px 8px;border-radius:8px}
+#evbox{position:absolute;left:50%;top:12%;transform:translateX(-50%);width:min(580px,92%);background:#2a241df2;border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:none;box-shadow:0 8px 30px #000a}
+#evbox.show{display:block}
+.evb{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button.warn{border-color:#a0483f;color:#ffc9c2}
+.tstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;margin:8px 0 4px;font-size:12px;color:var(--muted)}
+.tstats b{color:var(--ink);font-weight:600}
+.scroll{overflow-x:auto}table.cmp{margin-top:8px}table.cmp tr.best td{background:#8fc77a14}table.cmp th{white-space:nowrap}
+.routes{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.routes button{padding:5px 10px}
+.tag.info{background:#4a3f31;color:#d8c9ab}
+.news{margin-top:6px}.news div{margin:2px 0}
+.skills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cbar{display:inline-block;width:46px;height:6px;background:#0006;border-radius:3px;vertical-align:middle;overflow:hidden;margin-left:4px}.cbar i{display:block;height:100%}
+#dest{margin-top:10px;background:var(--panel);border-radius:8px;padding:10px 12px;min-height:58px}
+#right{flex:0 0 400px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--panel);border-radius:8px;padding:10px 12px}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.tabs button{flex:1}
+h3{margin:0 0 6px;font-family:Georgia,serif;font-weight:normal;font-size:20px;color:var(--acc)}
+h4{margin:10px 0 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.sub{color:var(--muted);font-size:12px}
+button{background:#3b3227;color:var(--ink);border:1px solid #57493a;border-radius:5px;padding:3px 8px;cursor:pointer;font:inherit;font-size:13px}
+button:hover:not(:disabled){background:#4b3f30;border-color:#7a6650}
+button:disabled{opacity:.38;cursor:default}
+button.on{border-color:var(--acc);color:var(--acc)}
+button.big{padding:7px 14px;font-size:14px}
+button.pri{background:#6b4c1c;border-color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:3px 4px;text-align:left}
+th{color:var(--muted);font-weight:normal;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+tr+tr td{border-top:1px solid #ffffff0d}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.btns{white-space:nowrap}
+.btns button{padding:1px 5px;font-size:12px}
+.tag{font-size:10px;padding:0 4px;border-radius:3px;background:#7a2a2a;color:#ffd9d4;margin-left:4px}
+.good{color:var(--good)} .bad{color:var(--bad)} .acc{color:var(--acc)}
+#log{max-height:150px;overflow:auto;font-size:12px;color:var(--muted)}
+#log div{padding:1px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0}
+.item{background:var(--panel2);border-radius:6px;padding:6px 8px;margin:4px 0}
+#modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+#modal.show{display:flex}
+#mbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;width:min(680px,100%);max-height:92vh;overflow:auto;box-shadow:0 10px 40px #000}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fighter{margin:4px 0;font-size:13px}
+.fighter .bar{width:100%;height:8px}
+.fighter.dead{opacity:.35}
+.enemy .bar i{background:var(--bad)}
+#clog{height:150px;overflow:auto;background:#0004;border-radius:6px;padding:6px 8px;font-size:12px;margin:10px 0;color:var(--muted)}
+.statrow{display:grid;grid-template-columns:80px 30px auto;gap:6px;align-items:center;padding:3px 0}
+.avatar{display:flex;gap:12px;align-items:center}
+select,input{background:#1d1915;color:var(--ink);border:1px solid #57493a;border-radius:5px;padding:4px 6px;font:inherit}
+@media (max-width:1100px){#main{flex-direction:column}#right{flex:1 1 auto;width:100%}}
+</style>
+</head>
+<body>
+<div id="top"></div>
+<div id="main">
+  <div id="left">
+    <div id="stage"><canvas id="map" width="960" height="600"></canvas><canvas id="scene" width="960" height="540" style="display:none"></canvas>
+    <div id="speed"><span class="sub">Pace</span><button data-act="fast" data-a="1">1×</button><button data-act="fast" data-a="2">2×</button><button data-act="fast" data-a="4">4×</button></div>
+    <div id="evbox"></div></div>
+    <div id="dest"></div>
+  </div>
+  <div id="right">
+    <div class="card" id="panel"></div>
+    <div class="card"><h4 style="margin-top:0">Chronicle</h4><div id="log"></div></div>
+  </div>
+</div>
+<div id="modal"><div id="mbox"></div></div>
+
+<script>
+"use strict";
+/* ================= DATA ================= */
+const GOODS=[
+ {id:'grain',n:'Grain',b:8},{id:'timber',n:'Timber',b:14},{id:'cloth',n:'Cloth',b:22},
+ {id:'wine',n:'Wine',b:34},{id:'iron',n:'Iron',b:45},{id:'glass',n:'Glass',b:60},
+ {id:'spice',n:'Spice',b:95},{id:'silver',n:'Silver',b:160},{id:'gems',n:'Gems',b:650},
+ {id:'leaf',n:'Blackleaf',b:240,contra:true}];
+const G={};GOODS.forEach(g=>G[g.id]=g);
+const REG={
+ frost:{n:'Frostpine',c:'#c9dde6',cheap:['timber','cloth'],want:['spice','wine','glass'],beast:'Frost Wolf'},
+ iron:{n:'Ironreach',c:'#b7a693',cheap:['iron','silver','gems'],want:['grain','cloth','timber'],beast:'Cave Bear'},
+ vale:{n:'Greenvale',c:'#a6c884',cheap:['grain','wine'],want:['iron','silver','gems'],beast:'Wild Boar'},
+ salt:{n:'Saltmarsh',c:'#93c1bb',cheap:['glass','cloth','grain'],want:['timber','iron','spice'],beast:'Marsh Lurker'},
+ sand:{n:'Amber Wastes',c:'#e6c98a',cheap:['spice','gems','glass'],want:['wine','grain','timber','cloth'],beast:'Dune Scorpion'}};
+const TOWNS=[
+ ['pinehold','Pinehold','frost',120,80,2,'lantern'],['elkmoor','Elkmoor','frost',250,62,1,null],
+ ['snowbrook','Snowbrook','frost',335,150,1,null],['fenwick','Fenwick','frost',95,195,1,'gull'],
+ ['hoarfrost','Hoarfrost','frost',210,170,2,null],
+ ['anvil','Anvil Rock','iron',600,75,2,'lantern'],['copper','Copperdeep','iron',740,60,2,null],
+ ['slagfort','Slagfort','iron',875,115,2,'gull'],['bellows','Bellows','iron',680,175,1,null],
+ ['gravel','Gravelpass','iron',820,230,1,null],
+ ['highcrest','Highcrest','vale',470,300,3,'lantern'],['millbrook','Millbrook','vale',360,265,1,null],
+ ['oakbarrow','Oakbarrow','vale',560,250,2,null],['wheatley','Wheatley','vale',400,390,1,null],
+ ['brightwater','Brightwater','vale',570,385,2,null],
+ ['gullhaven','Gullhaven','salt',85,525,3,'gull'],['tidewell','Tidewell','salt',160,330,2,'lantern'],
+ ['brinehook','Brinehook','salt',240,430,1,null],['kelpshore','Kelpshore','salt',70,415,1,null],
+ ['marrow','Marrow Bay','salt',265,545,2,'gull'],
+ ['sunreach','Sunreach','sand',700,330,2,'lantern'],['mirage','Mirage','sand',865,350,1,null],
+ ['dustcairn','Dustcairn','sand',765,450,2,null],['oasisvel','Oasis Vel','sand',640,500,1,null],
+ ['scorch','Scorchmouth','sand',885,530,2,'gull']
+].map(([id,n,r,x,y,size,hall])=>({id,n,r,x,y,size,hall}));
+const T={};TOWNS.forEach(t=>T[t.id]=t);
+TOWNS.forEach(t=>{const r=mulberry(Math.floor(hash(t.id+'stats')*1e9));
+ t.pop=t.size===1?180+Math.floor(r()*600):t.size===2?1200+Math.floor(r()*2800):8000+Math.floor(r()*7000);
+ t.wealth=Math.max(1,Math.min(5,t.size+Math.round(r()*2-.6)+(t.r==='iron'||t.r==='vale'?1:0)-(t.r==='salt'?1:0)));
+ t.baseCrime=t.hall==='gull'?62+r()*25:t.hall==='lantern'?8+r()*14:18+r()*34+(t.r==='sand'||t.r==='salt'?10:0);
+ t.def=Math.max(1,Math.min(8,t.size*2+(t.hall?1:0)+Math.round(r()*2-1)));});
+const LEAFMOD={gullhaven:.55,marrow:.62,fenwick:1.3,slagfort:1.75,scorch:1.85};
+const VES=[
+ {n:'On Foot',cap:25,party:1,range:175,spd:60,arm:0,cost:{},gold:0,d:'Your own two boots. Slow, and you carry little.'},
+ {n:'Pack Mule',cap:40,party:1,range:185,spd:80,arm:0,cost:{grain:8},gold:120,d:'Stubborn, tireless, and eats a lot of grain.'},
+ {n:'Handcart',cap:60,party:2,range:200,spd:75,arm:1,cost:{timber:6,iron:3},gold:250,d:'Room for cargo and one companion.'},
+ {n:'Freight Wagon',cap:90,party:3,range:220,spd:80,arm:2,cost:{timber:10,iron:6,cloth:4},gold:600,d:'A sturdy oak bed with iron-shod wheels.'},
+ {n:'Caravan',cap:130,party:4,range:250,spd:95,arm:3,cost:{cloth:12,iron:8,silver:3},gold:1500,d:'A train of carts under canvas. Merchant royalty.'},
+ {n:'Ironclad Crawler',cap:160,party:5,range:240,spd:70,arm:7,cost:{iron:20,timber:10,silver:6},gold:4000,d:'A plated, ox-drawn fortress. Slow and nearly unbreakable.'},
+ {n:'Duneclipper',cap:220,party:6,range:360,spd:160,arm:5,cost:{gems:2,cloth:15,glass:5},gold:9000,d:'A sail-wagon that runs before the wind across open country.'}];
+const WEAP=[{n:'Bare Fists',b:0,p:0},{n:'Walking Staff',b:1,p:8},{n:'Hunting Knife',b:2,p:35},{n:'Hatchet',b:3,p:110},
+ {n:'Saber',b:4,p:400},{n:'Warhammer',b:5,p:1500},{n:'Bastion Blade',b:6,p:5000},{n:'Starsteel Greatsword',b:7,p:16000}];
+const ARMR=[{n:'Traveling Clothes',b:0,p:0},{n:'Padded Vest',b:1,p:25},{n:'Hide Coat',b:2,p:100},{n:'Scale Jerkin',b:3,p:400},
+ {n:'Ringmail',b:4,p:1600},{n:'Starsteel Plate',b:5,p:8000}];
+const HATS=['Bare head','Wide brim','Tricorn','Hood','Flat cap','Plumed','Bandana'];
+const MNAMES=['Bram','Isolde','Tamsin','Corwin','Mira','Oswin','Petra','Hollis','Wren','Garrick','Selka','Dorran','Ysolde','Fennick','Ansel','Brisa','Calder','Juno','Rhett','Linnet','Odile','Sorrel'];
+const MEPI=['the Quick','Ironjaw','of the Marsh','Two-Knives','the Quiet','Stormborn','Halfhand','the Tall','Saltbeard','Lucky'];
+const ENDINGS={
+ fortune:{n:'The Gilded Road',d:'You amassed 100,000 gold. Your name is spoken in every counting-house from Pinehold to Scorchmouth.'},
+ lantern:{n:'Lamp in the Dark',d:'Admiral Vask has fallen and the Red Gulls are scattered. The Lanterns light a beacon in your honor.'},
+ gull:{n:'The Spire Falls',d:'High Warden Orlen is defeated and the Lantern Spire stands empty. The roads belong to the Gulls now.'},
+ conquest:{n:'Crown of the Frontier',d:'Every town flies your banner. There is no law but yours.'}};
+const FORTUNE=100000;
+const PERISH={grain:.03,wine:.015},FRAGILE={glass:.12}; // share lost per travel day / per fight
+const ROLES={guard:{n:'Guard',sk:'Shield Wall',d:'Draws enemy blows. Shield Wall: the party takes half damage for 2 rounds.'},
+ archer:{n:'Archer',sk:'Volley',d:'Hits 20% harder. Volley: strikes every foe at once.'},
+ medic:{n:'Medic',sk:'Field Dressing',d:'Patches up badly hurt allies during a fight. Field Dressing: heals the whole party 30%.'}};
+const ROLEK=Object.keys(ROLES);
+const ROUTES={safe:{n:'Safe road',d:'Patrolled highway: a day slower, far fewer raiders'},main:{n:'Main road',d:'The usual way'},short:{n:'Shortcut',d:'Rough tracks through the wilds: faster and more dangerous, but no toll bridges'}};
+const WH_COST=[0,500,1100,2400],WH_CAP=[0,120,200,320],STALL_WAGE=8;
+const GAR=[{n:'None',c:0},{n:'Watchmen',c:8},{n:'Garrison',c:20},{n:'Fortified',c:40}]; // daily cost per town size
+const SHORT_WHY=['Bandits seized the supply wagons','A warehouse burned down','The garrison is buying up every scrap','A festival is coming','A rich patron is throwing a wedding','The supply road washed out'];
+const GLUT_WHY=['Three caravans arrived on the same day','A rich new seam was struck','It was a bumper season','A seized smuggler\'s hoard is being sold off','A merchant house went bankrupt and is dumping its stock'];
+const WX={frost:['Blizzard','Snow comes down sideways and the road vanishes under drifts.'],iron:['Rockslide','Stones clatter down the slope ahead, and more are coming loose.'],
+ vale:['Cloudburst','A downpour turns the road into a river of mud.'],salt:['Storm tide','The sea surges over the causeway in grey sheets.'],sand:['Sandstorm','A brown wall of sand rolls toward you across the dunes.']};
+
+/* ================= UTIL ================= */
+const $=s=>document.querySelector(s);
+const rint=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=n=>Math.floor(n).toLocaleString();
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0)/4294967296}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+
+/* ================= STATE ================= */
+let S=null, C=null, hover=null;
+function newState(name,st,look){
+ const mk={};TOWNS.forEach(t=>{mk[t.id]={};GOODS.forEach(g=>mk[t.id][g.id]=(Math.random()-.5)*.5)});
+ return {name,st,look,pts:0,lvl:1,xp:0,hp:0,gold:200,day:1,town:'millbrook',sel:null,tab:'market',
+  weapon:1,armor:1,vessel:0,cargo:{},paid:{},party:[],mk,known:{},hired:{},crime:{},fast:1,
+  rep:{lantern:0,gull:0},guild:null,qs:0,q:null,kills:{gull:0,lantern:0,beast:0},owned:{},endings:{},log:[],trip:null,
+  events:[],cons:[],took:{},wh:{},gar:{},unrest:{},pet:{},npcs:[]};
+}
+// Fill in fields added after a save was made
+function migrate(s){
+ for(const [k,v] of Object.entries({events:[],cons:[],took:{},wh:{},gar:{},unrest:{},pet:{},npcs:[],crime:{},fast:1}))if(s[k]==null)s[k]=v;
+ s.party.forEach(m=>{if(!m.role)m.role=ROLEK[Math.floor(hash(m.name)*3)]});
+ for(const k in s.known)if(!s.known[k].mk)delete s.known[k];
+ for(const id in s.owned)if(s.unrest[id]==null)s.unrest[id]=20;
+ return s}
+function save(){if(S)try{localStorage.setItem('wayfarer-save',JSON.stringify(S))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem('wayfarer-save'));if(s&&s.st)return s}catch(e){}return null}
+function log(msg,cls=''){S.log.unshift({d:S.day,m:msg,c:cls});S.log.length=Math.min(S.log.length,60)}
+const crime=tid=>Math.round(clamp(T[tid].baseCrime+((S&&S.crime[tid])||0),0,100));
+function addCrime(tid,v){S.crime[tid]=(S.crime[tid]||0)+v}
+const ALLEG=t=>S.owned[t.id]?'Yours':t.hall==='lantern'?'Lanterns':t.hall==='gull'?'Red Gulls':'Free town';
+const tribute=t=>10+Math.round(t.pop/80);
+const tributeNow=id=>Math.round(tribute(T[id])*(1-(S.unrest[id]||0)/150));
+function statLine(t){return `<div class="tstats"><span>Population <b>${fmt(t.pop)}</b></span><span>Wealth <b>${'★'.repeat(t.wealth)}</b></span><span>Defense <b>${t.def}</b></span><span>Crime <b>${crime(t.id)}</b><span class="cbar"><i style="width:${crime(t.id)}%;background:${crime(t.id)>55?'#e06a5f':crime(t.id)>30?'#e0a943':'#8fc77a'}"></i></span></span><span>Allegiance <b>${ALLEG(t)}</b></span>${S.owned[t.id]?`<span>Tribute <b>${tributeNow(t.id)}g/day</b></span><span>Unrest <b>${Math.round(S.unrest[t.id]||0)}</b></span>`:''}</div>`}
+function tradeLog(verb,gid,n,g){const L=S.log[0];
+ if(L&&L.t&&L.t.v===verb&&L.t.g===gid&&L.d===S.day&&L.t.town===S.town){L.t.n+=n;L.t.gold+=g}else{log('');S.log[0].t={v:verb,g:gid,n,gold:g,town:S.town}}
+ const t=S.log[0].t;const u=t.gold/t.n;S.log[0].m=`${verb} ${t.n} ${G[gid].n} for ${fmt(t.gold)}g (${t.n>1?'avg ':''}${u<10?(Math.round(u*10)/10):fmt(Math.round(u))}g each).`}
+
+/* ================= CHARACTER ================= */
+const pMax=()=>50+S.lvl*8+S.st.def*5;
+const pDmg=()=>(6+WEAP[S.weapon].b*2.5)*(1+S.st.atk*.12);
+const pArm=()=>ARMR[S.armor].b*(1.5+S.st.def*.15)+VES[S.vessel].arm*.4;
+const xpNeed=()=>Math.floor(60*Math.pow(S.lvl,1.4));
+const cargoUsed=()=>Object.values(S.cargo).reduce((a,b)=>a+b,0);
+const cap=()=>VES[S.vessel].cap;
+const tf=()=>Math.min(.05,S.st.trd*.008);
+function gainXp(x){S.xp+=x;while(S.xp>=xpNeed()){S.xp-=xpNeed();S.lvl++;S.pts+=2;S.hp=pMax();log(`You reached level ${S.lvl}! +2 stat points.`,'good')}}
+function addGood(g,q){S.cargo[g]=(S.cargo[g]||0)+q;if(S.cargo[g]<=0){delete S.cargo[g];delete S.paid[g]}}
+
+/* ================= MARKET ================= */
+function leafOK(tid){return crime(tid)>=55||!!S.owned[tid]}
+function basePrice(tid,gid){
+ const t=T[tid],g=G[gid];let m;
+ if(g.contra){if(!leafOK(tid))return null;m=LEAFMOD[tid]??(1.15+crime(tid)/250)}
+ else{const r=REG[t.r];m=r.cheap.includes(gid)?.6:r.want.includes(gid)?1.5:1}
+ if(['wine','glass','spice','silver','gems'].includes(gid))m*=.88+t.wealth*.05;
+ const n=.85+hash(tid+gid)*.3;
+ return g.b*m*n*(1+.4*S.mk[tid][gid])*evMult(tid,gid);
+}
+function evMult(tid,gid){let m=1;for(const e of S.events)if(e.g===gid&&(e.town===tid||e.reg===T[tid].r))m*=e.m;return m}
+function buyP(tid,gid){const b=basePrice(tid,gid);return b==null?null:Math.max(1,Math.round(b*(1.07-tf())))}
+function sellP(tid,gid){const b=basePrice(tid,gid);return b==null?null:Math.max(1,Math.round(b*(.93+tf())))}
+// Price shift per unit traded: villages move most, cities least; costly goods have fewer buyers, so they move more
+const IMP=[0,.008,.006,.004],imp=(tid,gid)=>IMP[T[tid].size]*(G[gid].b>=150?1.6:1);
+// Estimate a trade unit by unit without changing the market
+function simBuy(tid,gid,q,gold){const m0=S.mk[tid][gid];let n=0,cost=0;
+ while(n<q){const p=buyP(tid,gid);if(p==null||cost+p>gold)break;cost+=p;n++;S.mk[tid][gid]=clamp(S.mk[tid][gid]+imp(tid,gid),-1,1.5)}
+ S.mk[tid][gid]=m0;return {n,cost}}
+function simSell(tid,gid,q){const m0=S.mk[tid][gid];let got=0;
+ for(let i=0;i<q;i++){const p=sellP(tid,gid);if(p==null){got=null;break}got+=p;S.mk[tid][gid]=clamp(S.mk[tid][gid]-imp(tid,gid),-1,1.5)}
+ S.mk[tid][gid]=m0;return got}
+function snapshot(tid){S.known[tid]={day:S.day,mk:{...S.mk[tid]}}}
+// Run fn as if the town's market stood at mk (a remembered or guessed state)
+function withMk(tid,mk,fn){const real=S.mk[tid];S.mk[tid]={...mk};try{return fn()}finally{S.mk[tid]=real}}
+const ZERO={};GOODS.forEach(g=>ZERO[g.id]=0);
+// What you know of a town's prices: live where you stand, remembered if you have seen them, otherwise a rough guess
+function view(tid){
+ if(tid===S.town)return {kind:'live',mk:S.mk[tid]};
+ const k=S.known[tid];if(k&&k.mk)return {kind:'seen',mk:k.mk,age:S.day-k.day};
+ return {kind:'guess',mk:ZERO,spread:clamp(.3-S.st.trd*.03,.12,.3)};
+}
+// Most profitable amount to buy here and sell at tid: keep adding units while the next one still sells for more than it costs
+function bestLoad(tid,gid,mk,days,free,gold){const here=S.town,m0=S.mk[here][gid],buys=[];let cost=0;
+ while(buys.length<free){const p=buyP(here,gid);if(p==null||cost+p>gold)break;buys.push(p);cost+=p;S.mk[here][gid]=clamp(S.mk[here][gid]+imp(here,gid),-1,1.5)}
+ S.mk[here][gid]=m0;const k=keep(gid,days);
+ return withMk(tid,mk,()=>{const m1=S.mk[tid][gid];let n=0,c=0,got=0;
+  for(const p of buys){const s=sellP(tid,gid);if(s==null||s*k<=p)break;n++;c+=p;got+=s*k;S.mk[tid][gid]=clamp(S.mk[tid][gid]-imp(tid,gid)*k,-1,1.5)}
+  S.mk[tid][gid]=m1;return n?{n,p:Math.round(got-c)}:null})}
+const keep=(g,days)=>Math.pow(1-(PERISH[g]||0),days); // share of a good left after days on the road
+const sg=v=>`<span class="${v>0?'good':v<0?'bad':''}">${v>0?'+':v<0?'−':''}${fmt(Math.abs(v))}</span>`;
+// Sell each good unit by unit while the price stays above what you paid
+function profitPlan(){const t=S.town;let n=0,got=0,cost=0;const items=[];
+ for(const g in S.cargo){const paid=S.paid[g]||0,m0=S.mk[t][g];let k=0;
+  while(k<S.cargo[g]){const p=sellP(t,g);if(p==null||p<=paid)break;got+=p;cost+=paid;k++;S.mk[t][g]=clamp(S.mk[t][g]-imp(t,g),-1,1.5)}
+  S.mk[t][g]=m0;if(k){items.push([g,k]);n+=k}}
+ return {n,got,prof:Math.round(got-cost),items}}
+function buy(gid,q){
+ let n=0,spent=0;const t=S.town;
+ while(n<q){const p=buyP(t,gid);if(p==null||cargoUsed()>=cap()||S.gold<p)break;
+  S.gold-=p;spent+=p;const have=S.cargo[gid]||0;S.paid[gid]=((S.paid[gid]||0)*have+p)/(have+1);addGood(gid,1);
+  S.mk[t][gid]=clamp(S.mk[t][gid]+imp(t,gid),-1,1.5);n++}
+ if(n)tradeLog('Bought',gid,n,spent);snapshot(t);
+}
+function sell(gid,q){
+ let n=0,got=0;const t=S.town,paid0=S.paid[gid]||0;
+ while(n<q&&(S.cargo[gid]||0)>0){const p=sellP(t,gid);if(p==null)break;S.gold+=p;got+=p;addGood(gid,-1);
+  S.mk[t][gid]=clamp(S.mk[t][gid]-imp(t,gid),-1,1.5);n++}
+ const prof=got-paid0*n;
+ if(n){tradeLog('Sold',gid,n,got);if(prof>0)gainXp(Math.round(prof/25))}snapshot(t);
+}
+
+/* ================= DAY ================= */
+function advanceDay(){
+ S.day++;
+ for(const t of TOWNS)for(const g of GOODS)S.mk[t.id][g.id]=clamp(S.mk[t.id][g.id]*.88+(Math.random()-.5)*.09,-1,1.5);
+ for(const m of [...S.party]){if(S.gold>=m.wage)S.gold-=m.wage;else{S.party.splice(S.party.indexOf(m),1);log(`${m.name} left your party: unpaid wages.`,'bad')}}
+ for(const k in S.crime)S.crime[k]*=.97;
+ if(S.trip)spoil();
+ dailyEvents();dailyContracts();dailyHoldings();dailyStalls();
+ let trib=0;for(const id in S.owned)trib+=tributeNow(id);
+ if(trib)S.gold+=trib;
+ S.hp=Math.min(pMax(),S.hp+pMax()*.08);
+ for(const m of S.party)m.hp=Math.min(m.max,m.hp+m.max*.08);
+}
+
+function spoil(){const t=S.trip;t.sp=t.sp||{};
+ for(const g in PERISH){const q=S.cargo[g]||0;if(!q)continue;const l=Math.min(q,Math.floor(q*PERISH[g]+Math.random()));if(l>0){addGood(g,-l);t.sp[g]=(t.sp[g]||0)+l}}}
+
+/* ================= NEWS ================= */
+function dailyEvents(){
+ S.events=S.events.filter(e=>{if(e.until>=S.day)return true;log(`News: ${G[e.g].n} prices ${evPlace(e)} are back to normal.`);return false});
+ if(S.events.length<4&&Math.random()<.16)newEvent();
+}
+function newEvent(){
+ const short=Math.random()<.55,region=Math.random()<.3,g=pick(GOODS.filter(x=>!x.contra)),t=pick(TOWNS);
+ const e={g:g.id,m:+(short?1.45+Math.random()*.6:.45+Math.random()*.2).toFixed(2),until:S.day+rint(8,15),short,town:region?null:t.id,reg:region?t.r:null,why:pick(short?SHORT_WHY:GLUT_WHY)};
+ if(S.events.some(x=>x.g===e.g&&x.town===e.town&&x.reg===e.reg))return;
+ S.events.push(e);log(`News: ${evText(e)}`,'acc');
+}
+const evPlace=e=>e.reg?`across ${REG[e.reg].n}`:`in ${T[e.town].n}`;
+function evText(e){return `${e.why}. ${G[e.g].n} prices are ${e.short?'up':'down'} ${Math.round(Math.abs(e.m-1)*100)}% ${evPlace(e)} until day ${e.until}.`}
+function newsHtml(tid){const ev=S.events.filter(e=>!tid||e.town===tid||e.reg===T[tid].r);if(!ev.length)return '';
+ return `<div class="news"><h4>${tid?'News':'Frontier news'}</h4>`+ev.map(e=>`<div class="sub"><b class="${e.short?'good':'acc'}">${e.short?'▲':'▼'}</b> ${evText(e)}</div>`).join('')+'</div>'}
+
+/* ================= CONTRACTS ================= */
+function boardAt(tid){const per=Math.floor(S.day/5),r=mulberry(Math.floor(hash(tid+'c'+per)*1e9)),out=[];
+ for(let i=0;i<3;i++){const key=tid+'c'+per+i;
+  const dests=TOWNS.filter(x=>x.id!==tid),to=dests[Math.floor(r()*dests.length)];
+  const pool=REG[to.r].want,g=pool[Math.floor(r()*pool.length)],val=G[g].b;
+  const qty=Math.max(2,Math.round((30+r()*60)/Math.sqrt(val/8)*clamp(cap()/90,.3,1.5)));
+  const d=dist(T[tid],to),reward=Math.round(qty*val*1.35*(.95+r()*.2)+d*.6);
+  if(S.took[key])continue;
+  out.push({key,from:tid,to:to.id,g,qty,reward,dead:Math.max(1,Math.ceil(d/80))*2+4,dep:Math.round(reward*.15)})}
+ return out}
+function dailyContracts(){S.cons=S.cons.filter(c=>{if(S.day<=c.due)return true;
+ log(`Contract failed: ${c.qty} ${G[c.g].n} never reached ${T[c.to].n}. Your ${fmt(c.dep)}g deposit is forfeit.`,'bad');return false})}
+
+/* ================= HOLDINGS ================= */
+function dailyHoldings(){
+ for(const id in S.owned){const t=T[id],g=S.gar[id]||0,cost=GAR[g].c*t.size;
+  if(g){if(S.gold>=cost){S.gold-=cost;S.crime[id]=(S.crime[id]||0)-g*.6}else{S.gar[id]=0;log(`You could not pay the ${GAR[g].n.toLowerCase()} in ${t.n}, so they went home.`,'bad')}}
+  const before=S.unrest[id]||0;
+  const u=S.unrest[id]=clamp(before+(crime(id)-30)/18+(t.hall?1.2:0)+.9-(S.gar[id]||0)*1.5+(Math.random()-.5)*1.5,0,100);
+  if(u>=100){delete S.owned[id];S.unrest[id]=0;S.gar[id]=0;delete S.pet[id];addCrime(id,10);log(`${t.n} has risen up and thrown out your officials!`,'bad');continue}
+  if(before<70&&u>=70)log(`Unrest in ${t.n} is boiling over. Station a garrison, hold a feast, or answer their petition.`,'bad');
+  if(u>45&&!S.pet[id]&&Math.random()<.2){const g2=pick(['grain','timber','cloth','wine']);S.pet[id]={g:g2,q:8*t.size+rint(0,8)};log(`The people of ${t.n} petition you for ${S.pet[id].q} ${G[g2].n}.`,'acc')}
+ }}
+
+/* ================= WAREHOUSES ================= */
+const whUsed=w=>Object.values(w.goods).reduce((a,b)=>a+b,0);
+function whStore(gid,q){const w=S.wh[S.town];if(!w)return;q=Math.min(q,S.cargo[gid]||0,WH_CAP[T[S.town].size]-whUsed(w));if(q<=0)return;
+ const p=S.paid[gid]||0,h=w.goods[gid]||0;w.paid[gid]=((w.paid[gid]||0)*h+p*q)/(h+q);w.goods[gid]=h+q;addGood(gid,-q);log(`Stored ${q} ${G[gid].n} in your ${T[S.town].n} warehouse.`)}
+function whTake(gid,q){const w=S.wh[S.town];if(!w)return;q=Math.min(q,w.goods[gid]||0,cap()-cargoUsed());if(q<=0)return;
+ const p=w.paid[gid]||0,h=S.cargo[gid]||0;S.paid[gid]=((S.paid[gid]||0)*h+p*q)/(h+q);addGood(gid,q);
+ w.goods[gid]-=q;if(!w.goods[gid]){delete w.goods[gid];delete w.paid[gid]}log(`Took ${q} ${G[gid].n} from your ${T[S.town].n} warehouse.`)}
+const stallRate=id=>4*T[id].size+2;
+function dailyStalls(){let n=0,got=0;const where=[];
+ for(const id in S.wh){const w=S.wh[id];if(!w.stall)continue;
+  if(S.gold<STALL_WAGE){w.stall=false;log(`Your stall keeper in ${T[id].n} quit: unpaid wages.`,'bad');continue}S.gold-=STALL_WAGE;
+  let left=stallRate(id),sold=0;
+  for(const g in w.goods){while(left>0&&w.goods[g]>0){const p=sellP(id,g);if(p==null||p<=(w.paid[g]||0)*1.03)break;
+    S.gold+=p;got+=p;w.goods[g]--;left--;sold++;S.mk[id][g]=clamp(S.mk[id][g]-imp(id,g),-1,1.5)}
+   if(!w.goods[g]){delete w.goods[g];delete w.paid[g]}}
+  if(sold){n+=sold;where.push(T[id].n)}}
+ if(n)log(`Your stalls sold ${n} goods for ${fmt(got)}g (${where.join(', ')}).`,'good')}
+
+/* ================= ENEMIES ================= */
+function mkE(name,L,k={}){const hp=Math.round((16+L*6)*(k.hp||1));
+ return {name,lvl:L,hp,max:hp,dmg:(3+L*1.5)*(k.dmg||1),arm:L*.5*(k.arm||1),gold:Math.round(L*(k.g??12)*(.7+Math.random()*.6)),xp:Math.round(L*22*(k.xp||1))}}
+function raiders(){const n=1+rint(0,Math.min(4,Math.floor(S.lvl/3),S.party.length+1));const e=[];
+ for(let i=0;i<n;i++){const L=Math.max(1,S.lvl+rint(S.lvl<4?-1:-1,S.lvl<4?0:1));e.push(mkE(pick(['Red Gull Raider','Gull Cutthroat','Gull Deckhand']),L))}
+ return {kind:'gull',title:'Red Gull ambush!',intro:'Masked riders in red scarves block the road. "Your cargo or your life, wayfarer."',enemies:e,surrender:true}}
+function beasts(rid){const n=rint(1,S.lvl<3?2:3);const nm=REG[rid].beast;const e=[];
+ for(let i=0;i<n;i++)e.push(mkE(nm,Math.max(1,S.lvl-1+rint(0,1)),{g:2,hp:nm==='Cave Bear'?1.5:1}));
+ return {kind:'beast',title:`${nm}${n>1?'s':''}!`,intro:'Something hungry has caught your scent.',enemies:e,surrender:false}}
+function patrol(){const n=2+rint(0,2);const e=[];
+ for(let i=0;i<n;i++)e.push(mkE('Lantern Warden',S.lvl+1,{hp:1.1,arm:1.4,g:9}));
+ return {kind:'lantern',title:'Lantern patrol',intro:'Wardens in brass-lit helms ride out. "In the name of the Lanterns, halt!"',enemies:e,surrender:true}}
+function garrison(t){const n=1+Math.ceil(t.def/2),L=2+t.def*2+(t.id==='highcrest'||t.id==='gullhaven'?3:0);
+ const nm=t.hall==='lantern'?'Lantern Warden':t.hall==='gull'?'Gull Bruiser':'Town Militia';const e=[];
+ for(let i=0;i<n;i++)e.push(mkE(nm,L,{hp:1.2,arm:1.2,g:20}));
+ if(t.size===3)e.push(mkE(t.hall==='lantern'?'Warden-Captain':'Gull Quartermaster',L+3,{hp:2.5,dmg:1.3,arm:1.5,g:60}));
+ return {kind:'siege',title:`Siege of ${t.n}`,intro:`The defenders of ${t.n} man the gates.`,enemies:e,surrender:false}}
+function garrisonText(t){const g=garrison(t);return `${g.enemies.length} defenders, level ${g.enemies[0].lvl}`}
+const BOSSES={
+ rook:()=>({title:'The Gull Den',intro:'Captain Rook kicks over a table and draws two cutlasses.',enemies:[mkE('Captain Rook',9,{hp:4,dmg:1.6,arm:1.5,g:80,xp:4}),...[0,1,2].map(()=>mkE('Gull Cutthroat',7))]}),
+ vask:()=>({title:'The Crimson Maw',intro:"Admiral Vask's land-fortress groans on its iron wheels. The Admiral waits on the deck, grinning.",enemies:[mkE('Admiral Vask',16,{hp:5,dmg:1.8,arm:1.6,g:200,xp:6}),...[0,1,2,3].map(()=>mkE('Crimson Corsair',14,{hp:1.2}))]}),
+ hale:()=>({title:'The Lantern Armory',intro:'Armsmaster Hale steps from behind a rack of halberds. "Thieves die here."',enemies:[mkE('Armsmaster Hale',10,{hp:4,dmg:1.5,arm:1.8,g:80,xp:4}),...[0,1,2].map(()=>mkE('Lantern Warden',8,{arm:1.4}))]}),
+ orlen:()=>({title:'The Lantern Spire',intro:'High Warden Orlen raises a blade that burns with lamp-light. "You will not dim this flame."',enemies:[mkE('High Warden Orlen',16,{hp:5,dmg:1.75,arm:1.8,g:200,xp:6}),...[0,1,2,3].map(()=>mkE('Spire Guard',14,{arm:1.4}))]})};
+
+/* ================= TRAVEL ================= */
+function daysTo(tid){const d=dist(T[S.town],T[tid]);return Math.max(1,Math.ceil(d/(VES[S.vessel].spd*(1+S.st.trv*.04))))}
+function reachable(tid){return tid!==S.town&&dist(T[S.town],T[tid])<=VES[S.vessel].range}
+const DAYPX=900;
+function routeDays(to,route){const b=daysTo(to);return route==='short'?Math.max(1,Math.min(b-1,Math.round(b*.6))):route==='safe'?b+1:b}
+function encP(route){return clamp(.45-S.st.trv*.02+(route==='short'?.1:0),.1,.8)}
+function badP(from,to,route){const cr=(crime(from)+crime(to))/200;let b=clamp(.16+cr*.45-S.st.trv*.015,.08,.6);
+ if(route==='short')b=Math.min(.75,b+.15);if(route==='safe')b*=.4;return b}
+// Chance of at least one hostile encounter on the whole trip
+function danger(from,to,route){return 1-Math.pow(1-encP(route)*badP(from,to,route),routeDays(to,route))}
+function travel(to,route='main'){
+ if(S.trip||C||!reachable(to))return;
+ if(route==='short'&&daysTo(to)<2)route='main';
+ const from=S.town,days=routeDays(to,route),ents=[];
+ for(let i=0;i<days;i++){const e=rollEncounter(from,to,route);if(e){const at=(i+.3+Math.random()*.45)/days;ents.push({...e,at,state:'idle',seed:Math.random(),reg:T[at<.5?from:to].r})}}
+ S.trip={from,to,days,d:0,p:0,ents,phase:'walk',cur:null,route,gl:[],sp:{}};S.sel=null;
+ log(`Set out from ${T[from].n} toward ${T[to].n} by the ${ROUTES[route].n.toLowerCase()} (${days} day${days>1?'s':''}).`);
+ showScene(true);render();
+}
+function wpick(w){let r=Math.random()*w.reduce((a,x)=>a+x[1],0);for(const [k,v] of w)if((r-=v)<0)return k;return w[w.length-1][0]}
+function rollEncounter(from,to,route){
+ const cr=(crime(from)+crime(to))/200;
+ if(Math.random()>encP(route))return null;
+ const r=Math.random(),bad=badP(from,to,route);
+ if(r<bad){
+  if(S.guild==='gull')return Math.random()<.55?patrol():beasts(T[to].r);
+  if(S.rep.lantern<=-25&&Math.random()<.35)return patrol();
+  return Math.random()<.62?raiders():beasts(T[to].r);
+ }
+ const pend=S.npcs.filter(n=>!n.done&&S.day-n.day>=4);
+ const k=wpick([['fallen',13],['find',8],['weather',8],['toll',route==='short'?0:6],['smuggler',route==='short'||cr>.35?6:2],['rival',6],['return',pend.length?12:0],['traveler',route==='safe'?50:43]]);
+ if(k==='return'){const n=pick(pend);n.done=S.day;return npcEncounter(n)}
+ if(k!=='traveler')return {kind:k};
+ const tk=pick(['merchant','merchant','pilgrim','hunter','sellsword',cr<.4||route==='safe'?'patrol':'hunter']);
+ if(tk==='patrol'){if(S.rep.lantern<=-25||S.guild==='gull')return patrol();if(S.cargo.leaf)return {...patrol(),inspect:true}}
+ return {kind:'traveler',tk};
+}
+function tripTick(dt){
+ const t=S.trip;if(!t||t.phase!=='walk')return;
+ t.p=Math.min(1,t.p+dt*(S.fast||1)/(t.days*2.6));
+ while(t.d<t.days&&t.p>=(t.d+1)/t.days-1e-9){t.d++;advanceDay();renderTop();renderDest()}
+ const e=t.ents.find(e=>e.state==='idle'&&t.p>=e.at);
+ if(e){t.p=e.at;t.phase='event';t.cur=e;showEncounter(e);return}
+ if(t.p>=1){t.phase='arrive';showArrival()}
+}
+function resume(){const t=S.trip;if(!t)return;t.phase='walk';t.cur=null;hideEv();render()}
+function tripWrap(){const t=S.trip;
+ for(const g of t.gl||[])S.mk[t.to][g]=clamp(S.mk[t.to][g]-.5,-1,1.5);
+ if(t.gl&&t.gl.length)log(`A rival reached ${T[t.to].n} first: ${t.gl.map(g=>G[g].n).join(', ')} is going cheap there.`,'bad');
+ const sp=Object.entries(t.sp||{}).map(([g,q])=>`${q} ${G[g].n}`).join(', ');if(sp)log(`Spoiled on the road: ${sp}.`,'bad')}
+function finishTrip(){tripWrap();const to=S.trip.to;S.trip=null;hideEv();showScene(false);arrive(to)}
+function roadDefeat(back){const t=S.trip;tripWrap();back=back||(t.d/t.days<.5?t.from:t.to);S.trip=null;hideEv();showScene(false);
+ log(`You came to in ${T[back].n}, bruised and lighter of purse.`,'bad');arrive(back,true)}
+function arrive(tid,quiet){
+ S.town=tid;snapshot(tid);if(!quiet)log(`Arrived at ${T[tid].n}.`);
+ if(!['market','outfit','tavern','wright','guild','board','store','hero','rule'].includes(S.tab))S.tab='market';
+ save();render();
+}
+
+/* ================= ROAD EVENTS ================= */
+const TRAV={
+ merchant:{title:'A traveling merchant',intro:'A merchant leads a laden donkey toward you, humming to themself.',foe:()=>[mkE('Merchant',Math.max(1,S.lvl-2),{g:45}),mkE('Hired Guard',S.lvl,{g:10})]},
+ pilgrim:{title:'A pilgrim',intro:'A robed pilgrim walks slowly, a small brass lamp swinging from their staff.',foe:()=>[mkE('Pilgrim',Math.max(1,S.lvl-3),{hp:.7,dmg:.5,g:8})]},
+ hunter:{title:'A hunter',intro:'A hunter with a longbow and a brace of hares gives you a wary nod.',foe:()=>[mkE('Hunter',S.lvl,{g:10})]},
+ sellsword:{title:'A wandering sellsword',intro:'A scarred sellsword sizes up your party as you draw near.',foe:()=>[mkE('Sellsword',S.lvl+1,{hp:1.3,dmg:1.1,g:20})]},
+ patrol:{title:'Lantern patrol',intro:'Wardens in brass-lit helms ride toward you at an easy trot.',foe:()=>patrol().enemies}};
+// People you dealt with on the road come back
+function remember(name,kind){S.npcs.push({name,kind,town:S.trip.to,day:S.day});if(S.npcs.length>30)S.npcs.shift()}
+function npcEncounter(n){
+ if(n.kind==='helped')return {kind:'friend',npc:n};
+ if(n.kind==='robbed')return {kind:'thug',npc:n,title:'Revenge!',intro:`${n.name}, the traveler you robbed near ${T[n.town].n} on day ${n.day}, has come back with hired muscle. "Remember me?"`,
+  enemies:[mkE(n.name,Math.max(1,S.lvl),{hp:1.2,g:25}),...Array.from({length:rint(1,2)},()=>mkE('Hired Thug',Math.max(1,S.lvl-1+rint(0,1))))],surrender:true};
+ const e=raiders();return {...e,npc:n,mult:2,title:'The same Red Gulls',intro:`It's the band you paid off near ${T[n.town].n} on day ${n.day}. "Look who it is: our favorite customer! Double this time."`};
+}
+function foeList(en){const m={};en.forEach(x=>{const k=x.name+'|'+x.lvl;m[k]=(m[k]||0)+1});return Object.entries(m).map(([k,n])=>{const [nm,l]=k.split('|');return `${n>1?n+' × ':''}${nm} (level ${l})`}).join(', ')}
+const isFoe=e=>!!e.enemies&&['gull','beast','thug','lantern'].includes(e.kind);
+function payoff(e){let v=0;for(const g in S.cargo)v+=S.cargo[g]*G[g].b;return Math.round((e.enemies.reduce((a,x)=>a+x.lvl,0)*14+v*.06)*(e.mult||1))}
+const tollFee=()=>5+Math.round(cargoUsed()*.4)+S.party.length*6;
+const raceChance=()=>clamp(.3+VES[S.vessel].spd/400+S.st.trv*.05,.15,.9);
+const BOSSNAME={rook:'Raid the Gull den',vask:'Storm the Crimson Maw',hale:'Raid the armory',orlen:'Climb the Lantern Spire'};
+function evShow(title,html,btns){
+ const b=$('#evbox');b.innerHTML=`<h3>${title}</h3><div>${html}</div><div class="evb">${btns.map(([l,a,x,cls])=>`<button class="big ${cls==='bad'?'warn':cls==='pri'?'pri':''}" data-act="${a}" data-a="${x}" ${cls==='off'?'disabled':''}>${l}</button>`).join('')}</div>`;
+ b.classList.add('show');
+}
+function hideEv(){$('#evbox').classList.remove('show')}
+const cont=[['Continue','ev','cont','pri']];
+function showEncounter(e,pre=''){
+ const tt=T[S.trip.to];
+ if(e.kind==='friend')return evShow('A familiar face',`${e.npc.name}, whom you helped on the road near ${T[e.npc.town].n}, waves you down.`,[['Say hello','ev','friend','pri'],['Keep walking','ev','pass']]);
+ if(e.kind==='weather'){const w=WX[e.reg];return evShow(w[0],`${pre}${w[1]}<div class="sub">Pushing through works ${Math.round(wxChance()*100)}% of the time. If it fails, your party gets hurt and some cargo is lost. Making camp is safe but costs a day of wages${Object.keys(PERISH).some(g=>S.cargo[g])?' and spoilage':''}.</div>`,
+  [['Push through','ev','wxgo','pri'],['Make camp (lose a day)','ev','wxcamp']])}
+ if(e.kind==='toll'){
+  if(S.owned[tt.id]){e.state='passed';return evShow('A toll bridge','The toll keepers see your banner and wave you across.',cont)}
+  e.fee=e.fee||tollFee();
+  return evShow('A toll bridge',`${pre}A chain stretches across the only bridge for miles. "${fmt(e.fee)} gold to cross${e.haggled?', and not a copper less':''}."`,
+   [[`Pay ${fmt(e.fee)}g`,'ev','toll',S.gold>=e.fee?'pri':'off'],...(e.haggled?[]:[['Haggle','ev','haggle']]),['Ford the river (lose a day)','ev','ford'],['Force the crossing','ev','force','bad']])}
+ if(e.kind==='smuggler'){
+  if(e.q==null){e.q=Math.max(0,Math.min(rint(4,10),cap()-cargoUsed()));e.pr=rint(105,140);e.bid=rint(170,210)}
+  const b=[];if(e.q>0)b.push([`Buy ${e.q} Blackleaf · ${fmt(e.q*e.pr)}g`,'ev','sbuy',S.gold>=e.q*e.pr?'pri':'off']);
+  if(S.cargo.leaf)b.push([`Sell them your ${S.cargo.leaf} Blackleaf · ${fmt(S.cargo.leaf*e.bid)}g`,'ev','ssell']);
+  b.push(['Report them to the Lanterns','ev','report'],['Pass by','ev','pass'],['Attack','ev','sattack','bad']);
+  return evShow('A smuggler',`${pre}A hooded figure steps out of the trees, a pack of Blackleaf under their cloak. "Cheap, and no questions."<div class="sub">Blackleaf sells only in lawless towns (crime 55+) and in towns you rule. Lantern patrols confiscate it.</div>`,b)}
+ if(e.kind==='rival'){
+  if(!e.g){const c=Object.keys(S.cargo).filter(g=>!G[g].contra);e.g=c.length?c.reduce((m,g)=>S.cargo[g]>S.cargo[m]?g:m):pick(REG[tt.r].want)}
+  return evShow('A rival trader',`${pre}A rival's wagon rattles past, piled high with ${G[e.g].n} and bound for ${tt.n}. If they get there first, ${G[e.g].n} will sell cheap there for days.`,
+   [[`Race them (${Math.round(raceChance()*100)}%)`,'ev','race','pri'],['Talk shop','ev','shop'],['Let them go','ev','letgo'],['Loosen a wheel at their camp','ev','sabot','bad']])}
+ if(e.kind==='traveler'){const d=TRAV[e.tk];return evShow(d.title,d.intro,[['Say hello','ev','greet','pri'],['Run away','ev','avoid'],['Attack','ev','assail','bad']])}
+ if(e.kind==='fallen')return evShow('Someone lies in the road','A traveler lies groaning beside a spilled pack. They haven\'t noticed you yet.',[['Help them','ev','help','pri'],['Rob them','ev','rob','bad'],['Pass by','ev','pass']]);
+ if(e.kind==='find')return evShow('Abandoned cargo','A broken-down cart sits by the roadside. Its owner is nowhere in sight.',[['Search it','ev','take','pri'],['Leave it','ev','pass']]);
+ const b=[['Fight','ev','fight','bad'],['Try to escape','ev','escape']];
+ if(e.inspect)b.unshift(['Submit to a search','ev','submit','pri']);
+ else if(e.kind==='gull'||e.kind==='thug'){const c=payoff(e);b.push([`Pay them off · ${fmt(c)}g`,'ev','payoff',S.gold>=c?'':'off'])}
+ else if(e.kind==='lantern'){const c=payoff(e);b.push([`Bribe the wardens · ${fmt(c)}g`,'ev','payoff',S.gold>=c?'':'off'])}
+ if(e.kind==='beast'&&(S.cargo.grain||0)>=5)b.push(['Throw them grain','ev','feed']);
+ evShow(e.title,e.intro+(e.inspect?' <span class="acc">They want to search your cargo for Blackleaf.</span>':`<div class="sub">${foeList(e.enemies)}. They won't let you pass in peace.</div>`),b);
+}
+function showArrival(){
+ const t=T[S.trip.to],q=S.q,owned=S.owned[t.id],boss=q&&q.type==='boss'&&q.to===t.id;
+ const b=[['Enter peacefully','ev','enter','pri']];
+ if(!owned)b.push(['Attack the town','ev','attack','bad']);
+ if(boss)b.push([BOSSNAME[q.boss],'ev','storm','bad']);
+ const guard=owned?'Your banner flies over the gate.':t.hall==='lantern'?'Lantern wardens watch from the gatehouse.':t.hall==='gull'?'Red Gull lookouts lounge on the walls, cutlasses on their knees.':'Town militia lean on their spears by the gate.';
+ evShow(`The gates of ${t.n}`,`${guard}${statLine(t)}${boss?'<div class="acc">Your quest target is inside these walls.</div>':''}${!owned?`<div class="sub">Attacking: ${garrisonText(t)}.</div>`:''}`,b);
+}
+function fleeChance(){return clamp(.35+S.st.trv*.05+VES[S.vessel].spd/1200,.1,.9)}
+function roadFight(e,enc,ambush){
+ startCombat(enc,res=>{if(res==='lose')return roadDefeat();e.state=res==='win'?'dead':'gone';resume()},ambush);
+}
+function trap(e,msg){const enc=raiders();enc.title='Ambush!';enc.intro=msg;e.state='gone';e.trap=enc.enemies.length;roadFight(e,enc,true)}
+function nextHostile(){const t=S.trip;return t.ents.find(x=>x.state==='idle'&&x.at>t.p&&(x.kind==='gull'||x.kind==='beast'||x.kind==='thug'))}
+function greet(e){
+ let txt='',btn=[...cont];
+ if(e.tk==='merchant'){
+  const unk=TOWNS.filter(x=>x.id!==S.town&&(!S.known[x.id]||S.day-S.known[x.id].day>10));const tw=pick(unk.length?unk:TOWNS);snapshot(tw.id);
+  txt=`"Just came from ${tw.n}," they say, and tell you the going prices there. <span class="sub">(Prices for ${tw.n} updated.)</span>`;
+  const g=pick(GOODS.filter(x=>!x.contra&&x.b<700)),q=Math.min(rint(4,12),cap()-cargoUsed());
+  if(q>0){const pr=Math.max(1,Math.round(g.b*.7))*q;e.deal={g:g.id,q,pr};txt+=` They offer you ${q} ${g.n} at a bargain.`;btn.unshift([`Buy ${q} ${g.n} for ${fmt(pr)}g`,'ev','deal',S.gold<pr?'off':''])}
+ }
+ if(e.tk==='pilgrim'){S.hp=Math.min(pMax(),S.hp+pMax()*.3);S.party.forEach(m=>m.hp=Math.min(m.max,m.hp+m.max*.3));S.rep.lantern+=1;
+  txt='The pilgrim lifts their lamp and murmurs a blessing. You feel your strength return. <span class="sub">(Party healed 30%.)</span>'}
+ if(e.tk==='hunter'){const h=nextHostile();
+  if(h){h.state='gone';txt=`"Careful. There are ${h.kind==='beast'?h.enemies[0].name+'s':h.kind==='gull'?'Red Gulls':'armed thugs'} lying in wait further on." They show you a hunter's track around them.`}
+  else{const q=Math.min(rint(1,3),cap()-cargoUsed());if(q>0){addGood('cloth',q);S.paid.cloth=S.paid.cloth||0}txt=`They share a fire and a few tales${q>0?`, and give you ${q} Cloth of tanned hides`:''}.`}}
+ if(e.tk==='sellsword'){const L=Math.max(1,S.lvl+rint(-1,1)),max=30+L*9;
+  e.merc={name:pick(MNAMES)+' '+pick(MEPI),lvl:L,hp:max,max,dmg:4+L*2,arm:L*.7,wage:3+L*2,fee:Math.round((40*L+6*L*L)*.7),role:pick(ROLEK)};
+  const room=S.party.length<VES[S.vessel].party-1;
+  txt=`"Name's ${e.merc.name}. I could use the work." <span class="sub">${ROLES[e.merc.role].n} · level ${L} · HP ${max} · ${e.merc.wage}g/day${room?'':' · your vessel has no room for more companions'}</span>`;
+  btn.unshift([`Hire for ${fmt(e.merc.fee)}g`,'ev','hire',room&&S.gold>=e.merc.fee?'pri':'off'])}
+ if(e.tk==='patrol'){S.rep.lantern+=1;const h=nextHostile();if(h&&h.kind==='gull')h.state='gone';
+  txt=`"Safe travels, citizen." ${h&&h.kind==='gull'?'They ride ahead and scatter a band of raiders waiting down the road.':'They report the road ahead is quiet.'}`}
+ e.state='met';log(`Met ${TRAV[e.tk].title.toLowerCase()} on the road.`);
+ evShow(TRAV[e.tk].title,txt,btn);
+}
+function help(e){
+ const t=S.trip;
+ if(Math.random()<.15)return trap(e,'As you kneel, the "injured" traveler whistles sharply. Red Gull raiders burst from the brush!');
+ S.hp=Math.max(1,S.hp-pMax()*.05);S.rep.lantern+=3;S.rep.gull-=1;addCrime(t.to,-2);gainXp(8*S.lvl);
+ const nm=`${pick(MNAMES)} of ${pick(TOWNS).n}`;remember(nm,'helped');
+ const r=Math.random();let txt=`You bind the wounds of ${nm} and share your water. `;
+ if(r<.55){const g=rint(10,40)*S.lvl;S.gold+=g;txt+=`Once on their feet, they press <b class="acc">${fmt(g)} gold</b> into your hand.`}
+ else if(r<.85){const tw=pick(TOWNS);snapshot(tw.id);txt+=`They are a trader from ${tw.n} and tell you its prices in thanks.`}
+ else txt+='They thank you with tears in their eyes and limp on toward town.';
+ e.state='helped';log(`You helped ${nm}, a fallen traveler.`,'good');evShow('A good deed',txt+'<div class="sub">Lantern standing +3.</div>',cont);
+}
+function rob(e){
+ const t=S.trip;
+ if(Math.random()<.15)return trap(e,'The body springs up laughing: it was bait. Red Gulls close in from both sides!');
+ const nm=`${pick(MNAMES)} of ${pick(TOWNS).n}`;remember(nm,'robbed');
+ const g=rint(8,30)*S.lvl;S.gold+=g;let txt=`You rifle through the pack of ${nm} and take <b class="acc">${fmt(g)} gold</b>`;
+ const gd=pick(GOODS.filter(x=>!x.contra&&x.b<100)),q=Math.min(rint(1,4),cap()-cargoUsed());
+ if(q>0){addGood(gd.id,q);S.paid[gd.id]=S.paid[gd.id]||0;txt+=` and ${q} ${gd.n}`}
+ S.rep.lantern-=5;S.rep.gull+=3;addCrime(t.to,5);checkExpel();
+ e.state='robbed';log(`You robbed ${nm}, a fallen traveler.`,'bad');evShow('Easy pickings',txt+'.<div class="sub">Lantern standing −5 · Gull standing +3 · crime rises near '+T[t.to].n+'.</div>',cont);
+}
+function takeCrate(e){
+ if(Math.random()<.1)return trap(e,'The cart was a lure. Raiders rise from behind it!');
+ let msg;
+ if(Math.random()<.5){const g=rint(15,60)*S.lvl;S.gold+=g;msg=`Under a tarp you find a strongbox holding <b class="acc">${fmt(g)} gold</b>.`}
+ else{const g=pick(GOODS.filter(x=>!x.contra&&x.b<200)),q=Math.min(rint(2,6),cap()-cargoUsed());
+  if(q>0){addGood(g.id,q);S.paid[g.id]=S.paid[g.id]||0;msg=`The cart still holds <b class="acc">${q} ${g.n}</b>.`}else msg='The cart holds goods, but you have no room to carry any.'}
+ e.state='looted';log(msg.replace(/<[^>]+>/g,''),'good');evShow('Salvage',msg,cont);
+}
+const wxChance=()=>clamp(.55+S.st.trv*.04+VES[S.vessel].arm*.02,.3,.9);
+function loseSome(share){const gs=Object.keys(S.cargo);if(!gs.length)return '';const g=pick(gs),l=Math.max(1,Math.round(S.cargo[g]*share));addGood(g,-l);return `${l} ${G[g].n}`}
+function hurtParty(share){S.hp=Math.max(1,S.hp-pMax()*share);S.party.forEach(m=>m.hp=Math.max(1,m.hp-m.max*share))}
+function loseDay(){advanceDay();renderTop()}
+function friend(e){const n=e.npc;let txt=`"I never forgot your kindness near ${T[n.town].n}," says ${n.name}. `;const btn=[...cont];
+ const h=nextHostile(),room=S.party.length<VES[S.vessel].party-1,r=Math.random();
+ if(h&&r<.4){h.state='gone';txt+=`"There's an ambush waiting up the road. Follow me, I know a way around it."`}
+ else if(room&&r<.6){const L=Math.max(1,S.lvl),max=30+L*9;e.merc={name:n.name,lvl:L,hp:max,max,dmg:4+L*2,arm:L*.7,wage:2+L*2,fee:0,role:pick(ROLEK)};
+  txt+=`"I've been working as a ${ROLES[e.merc.role].n.toLowerCase()}. Let me travel with you. No signing fee, just wages."`;btn.unshift([`Welcome them (${e.merc.wage}g/day)`,'ev','hire','pri'])}
+ else if(r<.8){const g=pick(['spice','silver','glass','wine']),q=Math.min(Math.max(2,Math.round(S.lvl*1.5)),cap()-cargoUsed());
+  if(q>0){addGood(g,q);S.paid[g]=S.paid[g]||0;txt+=`They insist you take ${q} ${G[g].n}, free.`}else{const gg=rint(20,50)*S.lvl;S.gold+=gg;txt+=`They press ${fmt(gg)} gold into your hand.`}}
+ else{const tw=TOWNS.filter(x=>x.id!==S.town).sort(()=>Math.random()-.5).slice(0,3);tw.forEach(x=>snapshot(x.id));txt+=`You trade gossip, and learn the going prices in ${tw.map(x=>x.n).join(', ')}.`}
+ e.state='met';log(`Met ${n.name} again on the road.`,'good');evShow('A familiar face',txt,btn)}
+function siegeTown(){
+ const t=T[S.trip.to];
+ startCombat({...garrison(t),onEnd:r=>{if(r==='win'){S.owned[t.id]=S.day;S.crime[t.id]=(S.crime[t.id]||0)-10;S.unrest[t.id]=30;S.gar[t.id]=0;
+   S.rep.lantern-=t.hall==='lantern'?25:10;if(t.hall==='gull')S.rep.gull-=25;checkExpel();log(`${t.n} now flies your banner!`,'good')}}},
+  res=>{if(res==='win')return finishTrip();if(res==='lose')return roadDefeat(S.trip.from);showArrival()});
+}
+function stormBoss(){
+ const q=S.q;
+ startCombat({...BOSSES[q.boss](),kind:'boss',surrender:false,onEnd:r=>{if(r==='win')questDone()}},
+  res=>{if(res==='lose')return roadDefeat(S.trip.from);showArrival()});
+}
+function evAct(a){
+ const t=S.trip,e=t&&t.cur;if(!t)return;
+ switch(a){
+  case 'cont':return resume();
+  case 'pass':if(e)e.state='passed';return resume();
+  case 'fight':return roadFight(e,{...e,surrender:false});
+  case 'escape':
+   if(Math.random()<fleeChance()){e.state='gone';log(`Escaped: ${e.title}.`);return evShow('You got away!','You break from the road and leave them behind.',cont)}
+   return roadFight(e,{...e,surrender:false},true);
+  case 'submit':{const f=Math.round(Math.min(S.gold*.2,200*S.lvl)),q=S.cargo.leaf||0;S.gold-=f;delete S.cargo.leaf;delete S.paid.leaf;S.rep.lantern-=5;e.state='gone';
+   log(`Lanterns confiscated ${q} Blackleaf and fined you ${fmt(f)}g.`,'bad');return evShow('Searched',`The wardens confiscate ${q} Blackleaf and fine you ${fmt(f)}g.`,cont)}
+  case 'avoid':e.state='gone';return evShow('You keep your distance','You leave the road and give them a wide berth.',cont);
+  case 'assail':{const tk=e.tk;
+   return roadFight(e,{kind:tk==='patrol'?'lantern':'innocent',title:TRAV[tk].title,intro:'You draw steel on peaceful travelers.',enemies:TRAV[tk].foe(),surrender:false,
+    onEnd:r=>{if(r!=='win')return;if(tk!=='patrol'){S.rep.lantern-=6;S.rep.gull+=2;checkExpel()}addCrime(t.to,6);
+     if(tk==='merchant'){const g=pick(GOODS.filter(x=>!x.contra&&x.b<200)),q=Math.min(rint(3,8),cap()-cargoUsed());if(q>0){addGood(g.id,q);S.paid[g.id]=S.paid[g.id]||0;C.log.push(`You take ${q} ${g.n} from the donkey's packs.`)}}}})}
+  case 'greet':return greet(e);
+  case 'friend':return friend(e);
+  case 'payoff':{const c=payoff(e);if(S.gold<c)return;S.gold-=c;e.state='gone';
+   if(e.kind==='lantern'){S.rep.lantern-=3;log(`Bribed a Lantern patrol (${fmt(c)}g).`);return evShow('Coins change hands','The wardens pocket the gold and find somewhere else to be.<div class="sub">Lantern standing −3.</div>',cont)}
+   if(e.kind==='gull'&&!e.npc&&Math.random()<.5)remember('a Red Gull band','paid');
+   log(`Paid off ${e.title.replace('!','').toLowerCase()} (${fmt(c)}g).`);return evShow('Paid off',`You hand over ${fmt(c)} gold. They let you pass${e.kind==='gull'?', though one of them takes a long look at your wagon':''}.`,cont)}
+  case 'feed':{const q=Math.min(S.cargo.grain,rint(5,10));addGood('grain',-q);
+   if(Math.random()<.8){e.state='gone';return evShow('Distracted',`You scatter ${q} Grain across the road. The beasts fall on it and forget about you.`,cont)}
+   return roadFight(e,{...e,surrender:false,intro:`You scatter ${q} Grain, but the beasts want meat.`},true)}
+  case 'wxgo':e.state='passed';if(Math.random()<wxChance())return evShow('Through the storm','You lower your heads and push on. The worst of it passes.',cont);
+   {hurtParty(.15);const l=loseSome(.06);log(`The ${WX[e.reg][0].toLowerCase()} cost you ${l||'nothing'}.`,'bad');
+    return evShow('Battered',`The ${WX[e.reg][0].toLowerCase()} batters your party.${l?` You lose ${l}.`:''}<div class="sub">Party hurt 15%.</div>`,cont)}
+  case 'wxcamp':e.state='passed';loseDay();log(`Waited out a ${WX[e.reg][0].toLowerCase()}.`);return evShow('Camped','You make camp and wait it out. A day is lost, but nothing else.',cont);
+  case 'toll':if(S.gold<e.fee)return;S.gold-=e.fee;e.state='passed';log(`Paid a ${fmt(e.fee)}g bridge toll.`);return evShow('Across','The chain drops and you rattle across the bridge.',cont);
+  case 'haggle':e.haggled=1;if(Math.random()<.3+S.st.trd*.08){e.fee=Math.ceil(e.fee/2);return showEncounter(e,'<span class="good">You talk them down to half.</span> ')}
+   e.fee=Math.round(e.fee*1.5);return showEncounter(e,'<span class="bad">Your haggling offends them. The price goes up.</span> ');
+  case 'ford':e.state='passed';loseDay();{const l=Math.random()<.3?loseSome(.1):'';if(l)log(`Lost ${l} fording a river.`,'bad');
+   return evShow('Wet boots',`You find a ford downstream and lose a day crossing.${l?` The current takes ${l}.`:''}`,cont)}
+  case 'force':return roadFight(e,{kind:'innocent',title:'Toll keepers',intro:'You drive at the chain. The toll keepers grab their weapons.',enemies:Array.from({length:rint(2,3)},()=>mkE('Toll Keeper',Math.max(1,S.lvl),{g:18})),surrender:false,
+   onEnd:r=>{if(r==='win'){addCrime(t.to,4);S.rep.lantern-=3;checkExpel()}}});
+  case 'sbuy':{const c=e.q*e.pr;if(S.gold<c||cargoUsed()+e.q>cap())return;S.gold-=c;const h=S.cargo.leaf||0;S.paid.leaf=((S.paid.leaf||0)*h+c)/(h+e.q);addGood('leaf',e.q);log(`Bought ${e.q} Blackleaf from a smuggler (${fmt(c)}g).`);e.q=0;return showEncounter(e,'<span class="good">The leaf disappears into your cargo.</span> ')}
+  case 'ssell':{const q=S.cargo.leaf||0,g=q*e.bid;S.gold+=g;addGood('leaf',-q);log(`Sold ${q} Blackleaf to a smuggler (${fmt(g)}g).`);return showEncounter(e,`<span class="good">They pay ${fmt(g)}g for your leaf.</span> `)}
+  case 'report':e.state='gone';S.rep.lantern+=3;S.rep.gull-=3;addCrime(t.to,-2);return evShow('Reported','You mark their hideout and pass word to the next Lantern post.<div class="sub">Lantern standing +3 · Gull standing −3.</div>',cont);
+  case 'sattack':return roadFight(e,{kind:'smug',title:'Smugglers',intro:'The smuggler whistles, and a lookout drops from a tree.',enemies:[mkE('Smuggler',S.lvl,{g:30}),mkE('Lookout',Math.max(1,S.lvl-1))],surrender:false,
+   onEnd:r=>{if(r!=='win')return;S.rep.lantern+=2;S.rep.gull-=2;const q=Math.min(e.q||4,cap()-cargoUsed());if(q>0){addGood('leaf',q);S.paid.leaf=S.paid.leaf||0;C.log.push(`You seize ${q} Blackleaf.`)}}});
+  case 'race':e.state='gone';if(Math.random()<raceChance()){log('Beat a rival trader to town.','good');return evShow('Left in the dust',"You push hard and leave the rival's wagon behind.",cont)}
+   hurtParty(.08);t.gl.push(e.g);return evShow('Outpaced',`You push hard, but their team is fresher. They'll reach ${T[t.to].n} first.`,cont);
+  case 'letgo':e.state='gone';t.gl.push(e.g);return evShow('They pull ahead','You let them go.',cont);
+  case 'shop':{e.state='gone';t.gl.push(e.g);const tw=TOWNS.filter(x=>x.id!==S.town&&x.id!==t.to).sort(()=>Math.random()-.5).slice(0,2);tw.forEach(x=>snapshot(x.id));
+   return evShow('Talking shop',`You ride alongside for a while and swap news. You learn the going prices in ${tw.map(x=>x.n).join(' and ')}, but they pull ahead toward ${T[t.to].n}.`,cont)}
+  case 'sabot':{S.rep.lantern-=3;addCrime(t.to,3);checkExpel();e.state='gone';
+   if(Math.random()<.75){log('Sabotaged a rival trader.','bad');return evShow('A loose wheel','That night you work a wheel pin loose. By morning their wagon is stuck in a ditch.<div class="sub">Lantern standing −3.</div>',cont)}
+   return roadFight(e,{kind:'innocent',title:'Caught in the act',intro:"The rival's guards catch you at their wagon.",enemies:[mkE('Caravan Guard',S.lvl,{g:15}),mkE('Caravan Guard',S.lvl,{g:15})],surrender:false,
+    onEnd:r=>{if(r!=='win')t.gl.push(e.g)}})}
+  case 'help':return help(e);
+  case 'rob':return rob(e);
+  case 'take':return takeCrate(e);
+  case 'deal':{const d=e.deal;if(!d||S.gold<d.pr||cargoUsed()+d.q>cap())return;S.gold-=d.pr;const have=S.cargo[d.g]||0;
+   S.paid[d.g]=((S.paid[d.g]||0)*have+d.pr)/(have+d.q);addGood(d.g,d.q);e.deal=null;log(`Bought ${d.q} ${G[d.g].n} from a merchant for ${fmt(d.pr)}g.`);return evShow('A fair trade','You shake hands and load the goods.',cont)}
+  case 'hire':{const m=e.merc;if(!m||S.gold<m.fee||S.party.length>=VES[S.vessel].party-1)return;S.gold-=m.fee;const {fee,...mm}=m;S.party.push(mm);e.merc=null;e.state='joined';
+   log(`${m.name} joins your party.`,'good');return evShow('A new companion',`${m.name} falls in behind you.`,cont)}
+  case 'enter':return finishTrip();
+  case 'attack':return siegeTown();
+  case 'storm':return stormBoss();
+ }
+}
+
+/* ================= SCENE ================= */
+const SC=$('#scene'),sx=SC.getContext('2d'),SW=960,SH=540,HOR=300,GY=455;
+const SKY={frost:['#9dbfd6','#eef4f6'],iron:['#7c8ea3','#d9dbd8'],vale:['#5ea6dc','#d6eef8'],salt:['#7fa9b0','#e0ebe6'],sand:['#e39a52','#f8e0ad']};
+const FARC={frost:['#8aa3b1','#6c8796'],iron:['#6d6973','#55515b'],vale:['#7aa765','#5d8c4c'],salt:['#6f989b','#557f82'],sand:['#d9a463','#c48c4e']};
+const GRD={frost:['#f2f5f6','#d3dde1'],iron:['#9d8f7a','#7b6d5b'],vale:['#86b356','#5e8c38'],salt:['#8fa98a','#6a8768'],sand:['#ebcd8c','#d2ab65']};
+const WALL={frost:'#7a5a3c',vale:'#8f6c48',iron:'#7d7974',salt:'#6c5a46',sand:'#d4a56a'};
+const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+function showScene(on){$('#map').style.display=on?'none':'block';SC.style.display=on?'block':'none';$('#speed').style.display=on?'flex':'none';if(!on)hideEv()}
+function rr(x,y,w,h,r){sx.beginPath();sx.roundRect(x,y,w,h,r);sx.fill()}
+function cloud(x,y,s){sx.beginPath();sx.arc(x,y,20*s,0,7);sx.arc(x+22*s,y-8*s,24*s,0,7);sx.arc(x+46*s,y,18*s,0,7);sx.fill()}
+function farLayer(reg,off,k,col,amp){
+ sx.fillStyle=col;sx.beginPath();sx.moveTo(0,HOR);
+ for(let x=0;x<=SW;x+=6){const w=x+off+k*999;let h;
+  if(reg==='iron')h=(50+Math.abs(((w/95)%2+2)%2-1)*120*(.55+.45*Math.sin(w/330)))*amp;
+  else if(reg==='frost')h=(55+32*Math.sin(w/170)+16*Math.sin(w/61))*amp;
+  else if(reg==='vale')h=(38+24*Math.sin(w/220)+9*Math.sin(w/87))*amp;
+  else if(reg==='sand')h=(34+26*Math.sin(w/270)+7*Math.sin(w/113))*amp;
+  else h=(10+5*Math.sin(w/90))*amp;
+  sx.lineTo(x,HOR-h)}
+ sx.lineTo(SW,HOR);sx.fill();
+ if(reg==='iron'&&k===0){sx.fillStyle='#ffffffcc';for(let x=0;x<=SW;x+=6){const w=x+off;const ph=((w/95)%2+2)%2;if(Math.abs(ph-1)<.12&&Math.sin(w/330)>.2){sx.fillRect(x-3,HOR-(50+120*(.55+.45*Math.sin(w/330)))*amp,7,9)}}}
+}
+function prop(reg,x,y,s,dark){
+ sx.save();sx.translate(x,y);sx.scale(s,s);const sh=dark?.55:1;const c=(h)=>dark?shade(h,sh):h;
+ if(reg==='frost'){sx.fillStyle=c('#5b3e2a');sx.fillRect(-3,-12,6,12);sx.fillStyle=c('#2f5a45');for(let i=0;i<3;i++){sx.beginPath();sx.moveTo(0,-62+i*16);sx.lineTo(18-i*-3,-24+i*8);sx.lineTo(-18+i*-3,-24+i*8);sx.fill()}
+  sx.fillStyle='#ffffffdd';sx.beginPath();sx.moveTo(0,-62);sx.lineTo(7,-50);sx.lineTo(-7,-50);sx.fill()}
+ else if(reg==='iron'){if(rnd(x|0)>.5){sx.fillStyle=c('#6d665e');sx.beginPath();sx.ellipse(0,-10,24,14,0,Math.PI,0);sx.fill();sx.fillStyle=c('#857d73');sx.beginPath();sx.ellipse(-6,-14,10,6,0,Math.PI,0);sx.fill()}
+  else{sx.strokeStyle=c('#4a3a2e');sx.lineWidth=4;sx.lineCap='round';sx.beginPath();sx.moveTo(0,0);sx.lineTo(0,-50);sx.moveTo(0,-30);sx.lineTo(-16,-44);sx.moveTo(0,-38);sx.lineTo(14,-52);sx.stroke()}}
+ else if(reg==='vale'){if(rnd(x|0)>.35){sx.fillStyle=c('#5b3e2a');sx.fillRect(-3,-24,6,24);sx.fillStyle=c('#3f7a34');sx.beginPath();sx.arc(0,-36,18,0,7);sx.arc(-13,-28,12,0,7);sx.arc(13,-28,12,0,7);sx.fill();sx.fillStyle=c('#5b9a45');sx.beginPath();sx.arc(-5,-41,8,0,7);sx.fill()}
+  else{sx.strokeStyle=c('#7a5a3a');sx.lineWidth=3;sx.beginPath();for(let i=0;i<3;i++){sx.moveTo(-30+i*30,0);sx.lineTo(-30+i*30,-20)}sx.moveTo(-32,-14);sx.lineTo(32,-14);sx.moveTo(-32,-6);sx.lineTo(32,-6);sx.stroke()}}
+ else if(reg==='salt'){sx.strokeStyle=c('#5d7a4a');sx.lineWidth=2;for(let i=0;i<7;i++){const xx=-14+i*5;sx.beginPath();sx.moveTo(xx,0);sx.quadraticCurveTo(xx+3,-20,xx+(i%2?5:-3),-34-(i%3)*6);sx.stroke()}
+  sx.fillStyle=c('#6b4a2a');for(let i=0;i<7;i+=2){sx.fillRect(-15+i*5,-38-(i%3)*6,3,9)}}
+ else{if(rnd(x|0)>.45){sx.fillStyle=c('#4f8a4a');rr(-6,-50,12,50,6);rr(-20,-34,8,18,4);rr(-20,-20,16,6,3);rr(12,-40,8,20,4);rr(6,-26,14,6,3)}
+  else{sx.fillStyle=c('#b98a52');sx.beginPath();sx.ellipse(0,-6,22,10,0,Math.PI,0);sx.fill()}}
+ sx.restore();
+}
+function shade(hex,k){const n=parseInt(hex.slice(1),16);const r=(n>>16)*k,g=(n>>8&255)*k,b=(n&255)*k;return `rgb(${r|0},${g|0},${b|0})`}
+function props(reg,off,y,s,spacing,keep,dark){
+ const i0=Math.floor(off/spacing)-1;
+ for(let i=i0;i<i0+Math.ceil(SW/spacing)+3;i++){if(rnd(i*7.3+s)>keep)continue;const x=i*spacing-off+rnd(i)*spacing*.6;prop(reg,x,y,s,dark)}
+}
+function hat(o){sx.fillStyle=o.hatc;switch(o.hat){
+ case 1:sx.beginPath();sx.ellipse(0,-43,11,2.5,0,0,7);sx.fill();rr(-6,-50,12,7,2);break;
+ case 2:sx.beginPath();sx.moveTo(-10,-42);sx.lineTo(0,-51);sx.lineTo(10,-42);sx.lineTo(0,-44);sx.fill();break;
+ case 3:sx.beginPath();sx.arc(0,-39,8,Math.PI*1.05,Math.PI*1.95);sx.lineTo(7,-32);sx.lineTo(-7,-32);sx.fill();break;
+ case 4:sx.beginPath();sx.arc(0,-42,6.5,Math.PI,0);sx.fill();sx.fillRect(0,-43,10,2);break;
+ case 5:rr(-6,-50,12,7,2);sx.strokeStyle='#e0a943';sx.lineWidth=2;sx.beginPath();sx.moveTo(4,-49);sx.quadraticCurveTo(12,-58,14,-48);sx.stroke();break;
+ case 6:sx.beginPath();sx.arc(0,-41,6.5,Math.PI,0);sx.fill();sx.fillRect(-8,-41,3,6);break;
+ case 7:sx.fillStyle='#d4a62a';sx.beginPath();sx.arc(0,-41,7,Math.PI,0);sx.fill();sx.fillRect(-1,-52,2,6);break;}}
+function person(x,y,o){
+ sx.save();sx.translate(x,y);if(o.lying){sx.rotate(-Math.PI/2*o.face);sx.translate(0,-4)}
+ sx.scale((o.face||1)*(o.s||1.5),o.s||1.5);
+ const ph=o.walk?Math.sin(o.phase||0):0;sx.lineCap='round';
+ if(!o.seated){sx.strokeStyle=o.pants;sx.lineWidth=4;sx.beginPath();sx.moveTo(-2,-16);sx.lineTo(-2+ph*5,0);sx.moveTo(2,-16);sx.lineTo(2-ph*5,0);sx.stroke()}
+ else{sx.strokeStyle=o.pants;sx.lineWidth=4;sx.beginPath();sx.moveTo(-2,-16);sx.lineTo(6,-14);sx.lineTo(6,-6);sx.stroke()}
+ sx.fillStyle=o.shirt;if(o.robe){sx.beginPath();sx.moveTo(-6,-32);sx.lineTo(6,-32);sx.lineTo(9,-2);sx.lineTo(-9,-2);sx.fill()}else rr(-6,-32,12,17,4);
+ if(o.pack){sx.fillStyle='#8a6a40';rr(-14,-34,10,16,3)}
+ sx.strokeStyle=o.shirt;sx.lineWidth=3;sx.beginPath();sx.moveTo(-4,-29);sx.lineTo(-6-ph*4,-18);sx.moveTo(4,-29);sx.lineTo(7+ph*4,-19);sx.stroke();
+ if(o.item==='sword'){sx.strokeStyle='#cfd6dc';sx.lineWidth=2;sx.beginPath();sx.moveTo(8,-19);sx.lineTo(18,-34);sx.stroke()}
+ if(o.item==='staff'||o.item==='lamp'){sx.strokeStyle='#7a5a3a';sx.lineWidth=2;sx.beginPath();sx.moveTo(9,-2);sx.lineTo(9,-44);sx.stroke();if(o.item==='lamp'){sx.fillStyle='#f2c14e';sx.beginPath();sx.arc(9,-46,3.5,0,7);sx.fill()}}
+ if(o.item==='bow'){sx.strokeStyle='#6b4a2a';sx.lineWidth=2;sx.beginPath();sx.arc(4,-24,12,-1.2,1.2);sx.stroke()}
+ sx.fillStyle=o.skin||'#e5b98f';sx.beginPath();sx.arc(0,-38,6,0,7);sx.fill();
+ sx.fillStyle='#222';sx.fillRect(2,-40,1.6,1.6);
+ if(o.hat)hat(o);
+ sx.restore();
+}
+function beast(x,y,o){
+ sx.save();sx.translate(x,y);sx.scale((o.face||1)*(o.s||1),o.s||1);
+ const L=o.len||40,H=o.ht||20,ph=Math.sin(o.phase||0)*(o.walk?1:0);sx.lineCap='round';
+ if(o.kind==='scorpion'){sx.fillStyle=o.col;for(let i=0;i<4;i++){sx.beginPath();sx.ellipse(-i*9,-8,8,6,0,0,7);sx.fill()}
+  sx.strokeStyle=o.col;sx.lineWidth=5;sx.beginPath();sx.moveTo(-30,-8);sx.quadraticCurveTo(-44,-40,-14,-38);sx.stroke();
+  sx.lineWidth=2;for(let i=0;i<4;i++){sx.beginPath();sx.moveTo(-i*8,-6);sx.lineTo(-i*8+4+ph*3,0);sx.stroke()}
+  sx.beginPath();sx.moveTo(6,-8);sx.lineTo(16,-14);sx.lineTo(20,-8);sx.stroke();sx.restore();return}
+ sx.strokeStyle=o.leg||shade(o.col,.75);sx.lineWidth=o.lw||5;
+ sx.beginPath();const lx=[-L/2+6,-L/2+12,L/2-12,L/2-6];lx.forEach((lx0,i)=>{const sw=(i%2?ph:-ph)*6;sx.moveTo(lx0,-H*.6);sx.lineTo(lx0+sw,0)});sx.stroke();
+ sx.fillStyle=o.col;sx.beginPath();sx.ellipse(0,-H,L/2,H*.5,0,0,7);sx.fill();
+ sx.beginPath();sx.ellipse(L/2+4,-H-H*.4,o.head||9,(o.head||9)*.75,-.3,0,7);sx.fill();
+ if(o.ears){sx.beginPath();sx.moveTo(L/2,-H-H*.8);sx.lineTo(L/2+3,-H-H*1.3);sx.lineTo(L/2+6,-H-H*.8);sx.fill()}
+ if(o.tusk){sx.strokeStyle='#f3ead8';sx.lineWidth=2;sx.beginPath();sx.moveTo(L/2+10,-H-2);sx.lineTo(L/2+14,-H-8);sx.stroke()}
+ sx.strokeStyle=o.col;sx.lineWidth=3;sx.beginPath();sx.moveTo(-L/2,-H);sx.quadraticCurveTo(-L/2-10,-H+(o.tail||-8),-L/2-14,-H+(o.tail||-8)+6);sx.stroke();
+ sx.fillStyle='#111';sx.beginPath();sx.arc(L/2+8,-H-H*.5,1.6,0,7);sx.fill();
+ sx.restore();
+}
+const BEAST={'Frost Wolf':{col:'#9aa3ab',len:42,ht:20,ears:1,tail:-12},'Cave Bear':{col:'#5a4030',len:58,ht:30,head:13,lw:8,tail:2},'Wild Boar':{col:'#4d3a2e',len:44,ht:20,tusk:1,ears:1,tail:2},
+ 'Marsh Lurker':{col:'#4f6b45',len:62,ht:12,head:10,tail:4},'Dune Scorpion':{col:'#b0702a',kind:'scorpion'}};
+function wheel(x,y,r,rot){sx.fillStyle='#3a2a1c';sx.beginPath();sx.arc(x,y,r,0,7);sx.fill();sx.strokeStyle='#8a6a48';sx.lineWidth=2;sx.beginPath();sx.arc(x,y,r-3,0,7);
+ for(let i=0;i<4;i++){const a=rot+i*Math.PI/4;sx.moveTo(x+Math.cos(a)*(r-3),y+Math.sin(a)*(r-3));sx.lineTo(x-Math.cos(a)*(r-3),y-Math.sin(a)*(r-3))}sx.stroke()}
+function drawParty(x,y,time,walking,scroll){
+ const L=S.look,v=S.vessel,ph=time*9,rot=scroll/14;
+ const me={shirt:L.shirt,pants:L.pants,hat:L.hat,hatc:L.hatc,face:1,walk:walking,phase:ph};
+ const mule={col:'#7a5a40',len:40,ht:22,ears:1,walk:walking,phase:ph,tail:-4};
+ let rear=x-20;
+ if(v===0){person(x,y,me)}
+ else if(v===1){beast(x,y,mule);person(x-4,y-26,{...me,seated:1,walk:0});rear=x-30}
+ else if(v===2){beast(x+20,y,mule);sx.strokeStyle='#5a3e26';sx.lineWidth=3;sx.beginPath();sx.moveTo(x,y-20);sx.lineTo(x-22,y-16);sx.stroke();
+  sx.fillStyle='#8a6a48';rr(x-72,y-38,52,22,3);sx.fillStyle='#b48a5a';rr(x-66,y-48,18,12,2);person(x-30,y-30,{...me,seated:1,walk:0});wheel(x-46,y-10,10,rot);rear=x-80}
+ else if(v===3){beast(x+28,y,mule);sx.strokeStyle='#5a3e26';sx.lineWidth=3;sx.beginPath();sx.moveTo(x+8,y-22);sx.lineTo(x-14,y-20);sx.stroke();
+  sx.fillStyle='#7b5a3a';rr(x-104,y-44,90,26,3);sx.fillStyle='#b48a5a';rr(x-98,y-60,22,16,2);rr(x-72,y-58,20,14,2);sx.fillStyle='#9a7a4e';rr(x-50,y-56,18,12,2);
+  person(x-22,y-36,{...me,seated:1,walk:0});wheel(x-88,y-12,12,rot);wheel(x-34,y-12,12,rot);rear=x-112}
+ else if(v===4){beast(x+40,y,{...mule,col:'#5a3c2a'});beast(x+12,y+2,{...mule,col:'#6e4a32',phase:ph+1});
+  sx.fillStyle='#7b5a3a';rr(x-112,y-44,104,24,3);sx.fillStyle='#efe3c8';sx.beginPath();sx.moveTo(x-112,y-44);sx.quadraticCurveTo(x-60,y-100,x-8,y-44);sx.fill();
+  sx.strokeStyle='#c9b48e';sx.lineWidth=1.5;for(let i=1;i<4;i++){sx.beginPath();sx.moveTo(x-112+i*26,y-44);sx.lineTo(x-112+i*26,y-72+Math.abs(i-2)*8);sx.stroke()}
+  person(x-14,y-30,{...me,seated:1,walk:0});wheel(x-96,y-12,13,rot);wheel(x-26,y-12,13,rot);
+  sx.fillStyle='#8a6a48';rr(x-172,y-36,50,20,3);sx.fillStyle='#b48a5a';rr(x-166,y-48,16,12,2);wheel(x-147,y-10,10,rot);rear=x-180}
+ else if(v===5){const ox={col:'#5e4b3c',len:52,ht:28,head:12,lw:7,walk:walking,phase:ph*.7,tail:2};beast(x+44,y,ox);beast(x+14,y+2,{...ox,phase:ph*.7+1.5});
+  sx.fillStyle='#5b5f63';rr(x-128,y-70,120,52,6);sx.fillStyle='#71767b';for(let i=0;i<4;i++)rr(x-124+i*30,y-66,26,22,3);
+  sx.fillStyle='#3d4043';for(let i=0;i<8;i++){sx.beginPath();sx.arc(x-122+i*15,y-26,1.8,0,7);sx.fill()}
+  person(x-33,y-72,{...me,seated:1,walk:0,s:1.2});sx.fillStyle='#45494d';rr(x-48,y-86,30,18,4);
+  wheel(x-112,y-14,15,rot);wheel(x-68,y-14,15,rot);wheel(x-24,y-14,15,rot);rear=x-136}
+ else{const bil=Math.sin(time*2)*6;
+  sx.fillStyle='#8a6440';sx.beginPath();sx.moveTo(x-120,y-46);sx.lineTo(x+20,y-46);sx.lineTo(x+4,y-20);sx.lineTo(x-110,y-20);sx.fill();
+  sx.strokeStyle='#5a3e26';sx.lineWidth=4;sx.beginPath();sx.moveTo(x-44,y-46);sx.lineTo(x-44,y-190);sx.stroke();
+  sx.fillStyle=L.shirt;sx.beginPath();sx.moveTo(x-40,y-186);sx.quadraticCurveTo(x+30+bil,y-120,x-40,y-56);sx.fill();
+  sx.fillStyle='#f3e6c8';sx.beginPath();sx.moveTo(x-48,y-180);sx.quadraticCurveTo(x-100-bil,y-120,x-48,y-60);sx.lineTo(x-48,y-180);sx.fill();
+  person(x-2,y-46,{...me,seated:1,walk:0});wheel(x-96,y-14,14,rot);wheel(x-50,y-14,14,rot);wheel(x-6,y-14,14,rot);rear=x-128}
+ S.party.forEach((m,i)=>{const h=hash(m.name);person(rear-16-i*30,y+(i%2)*4,{shirt:`hsl(${h*360|0},35%,40%)`,pants:'#3b3026',hat:1+((h*7)|0)%7,hatc:`hsl(${h*720%360|0},30%,30%)`,face:1,walk:walking,phase:ph+i,item:'sword',s:1.35})});
+}
+function drawEnt(e,x,time,walking){
+ if(e.kind!=='toll'&&e.kind!=='weather'&&(e.state==='gone'||e.state==='dead'))return;
+ const ph=time*7,wk=e.state==='idle'||e.state==='met';
+ if(e.kind==='gull')e.enemies.forEach((en,i)=>person(x+i*32,GY+(i%2)*6,{shirt:'#7a1f1f',pants:'#2b2622',hat:6,hatc:'#c0392b',face:-1,walk:wk,phase:ph+i,item:'sword'}));
+ else if(e.kind==='thug')e.enemies.forEach((en,i)=>person(x+i*32,GY+(i%2)*6,{shirt:'#5a4632',pants:'#2b2622',hat:4,hatc:'#3a2a1c',face:-1,walk:wk,phase:ph+i,item:'sword'}));
+ else if(e.kind==='friend')person(x,GY,{shirt:'#7a6a50',pants:'#4a3b2a',hat:1,hatc:'#5a4030',face:-1,walk:wk,phase:ph});
+ else if(e.kind==='smuggler')person(x,GY,{shirt:'#2e2a26',pants:'#2e2a26',robe:1,hat:3,hatc:'#1e1a16',face:-1,walk:wk,phase:ph*.7,pack:1});
+ else if(e.kind==='rival'){beast(x-30,GY,{col:'#6b5444',len:40,ht:22,ears:1,face:-1,walk:wk,phase:ph});sx.fillStyle='#7b5a3a';rr(x+8,GY-46,84,26,4);sx.fillStyle='#d9c9a3';rr(x+12,GY-66,76,22,9);
+  wheel(x+24,GY-14,12,0);wheel(x+78,GY-14,12,0);person(x+16,GY-40,{shirt:'#8a3a5a',pants:'#3a3026',hat:2,hatc:'#2a1a12',face:-1,seated:1})}
+ else if(e.kind==='toll'){const open=e.state==='passed'||e.state==='dead';
+  sx.fillStyle='#6b4a2e';sx.fillRect(x-20,GY-8,200,10);sx.fillStyle='#5a3e26';for(let i=0;i<6;i++)sx.fillRect(x-14+i*38,GY,6,20);
+  sx.fillStyle='#8a6a48';sx.fillRect(x-70,GY-72,44,72);sx.fillStyle='#7a3b2a';sx.beginPath();sx.moveTo(x-78,GY-72);sx.lineTo(x-48,GY-96);sx.lineTo(x-18,GY-72);sx.fill();
+  sx.save();sx.translate(x-24,GY-36);sx.rotate(open?-1.2:0);sx.fillStyle='#c0392b';sx.fillRect(0,-3,96,6);sx.restore();
+  if(e.state!=='dead')person(x-90,GY,{shirt:'#5a5a3a',pants:'#3a3026',hat:4,hatc:'#3e3a20',face:-1,item:'sword'})}
+ else if(e.kind==='weather'){sx.fillStyle={frost:'#ffffff',iron:'#6f665d',vale:'#6a5a40',salt:'#5f93a0',sand:'#d9b878'}[e.reg]||'#888';
+  sx.beginPath();sx.ellipse(x+40,GY-2,80,e.reg==='iron'?16:9,0,Math.PI,0);sx.fill();
+  if(e.reg==='iron'){sx.fillStyle='#5b524a';[0,1,2,3].forEach(i=>{sx.beginPath();sx.arc(x+i*28,GY-14-(i%2)*10,9+(i%2)*3,0,7);sx.fill()})}}
+ else if(e.kind==='beast'){const b=BEAST[e.enemies[0].name]||BEAST['Frost Wolf'];e.enemies.forEach((en,i)=>beast(x+i*48,GY+(i%2)*6,{...b,face:-1,walk:wk,phase:ph+i}))}
+ else if(e.kind==='lantern'||(e.kind==='traveler'&&e.tk==='patrol')){const n=e.enemies?e.enemies.length:3;for(let i=0;i<n;i++){const xx=x+i*52;beast(xx,GY+(i%2)*5,{col:i%2?'#8a8f96':'#c9c3b5',len:46,ht:26,head:10,ears:1,face:-1,walk:wk,phase:ph+i,tail:-2});
+   person(xx+2,GY-30+(i%2)*5,{shirt:'#2f4a6b',pants:'#2a2a2a',hat:7,face:-1,seated:1,item:'lamp'})}}
+ else if(e.kind==='traveler'){
+  if(e.tk==='merchant'){beast(x+44,GY,{col:'#8b8378',len:34,ht:20,ears:1,face:-1,walk:wk,phase:ph});sx.fillStyle='#a67c45';rr(x+32,GY-38,26,12,3);person(x,GY,{shirt:'#6b4f8a',pants:'#3a3026',hat:1,hatc:'#3d2b1f',face:-1,walk:wk,phase:ph,pack:1})}
+  if(e.tk==='pilgrim')person(x,GY,{shirt:'#c9b48e',pants:'#c9b48e',robe:1,hat:3,hatc:'#a8936e',face:-1,walk:wk,phase:ph*.6,item:'lamp'});
+  if(e.tk==='hunter')person(x,GY,{shirt:'#4a6b3a',pants:'#5a4632',hat:4,hatc:'#3e5530',face:-1,walk:wk,phase:ph,item:'bow'});
+  if(e.tk==='sellsword')person(x,GY,{shirt:'#6b6f75',pants:'#2e2e2e',hat:5,hatc:'#3a3a3a',face:-1,walk:wk,phase:ph,item:'sword'});
+ }
+ else if(e.kind==='fallen'){sx.fillStyle='#8a6a40';rr(x+26,GY-12,18,12,3);sx.fillStyle='#b48a5a';sx.beginPath();sx.arc(x+52,GY-3,3,0,7);sx.arc(x+58,GY-2,3,0,7);sx.fill();
+  if(e.state==='helped')person(x,GY,{shirt:'#7a6a50',pants:'#4a3b2a',hat:1,hatc:'#5a4030',face:1,walk:1,phase:ph});
+  else person(x,GY,{shirt:'#7a6a50',pants:'#4a3b2a',hat:0,face:-1,lying:1})}
+ else if(e.kind==='find'){sx.save();sx.translate(x,GY);sx.rotate(.12);sx.fillStyle='#7b5a3a';rr(-40,-34,70,22,3);sx.restore();wheel(x+28,GY-10,12,0);
+  if(e.state!=='looted'){sx.fillStyle='#b48a5a';rr(x-30,-0+GY-56,22,18,2);rr(x-4,GY-50,18,14,2);sx.strokeStyle='#5a3e26';sx.lineWidth=1.5;sx.strokeRect(x-30,GY-56,22,18)}}
+}
+function building(x,t,time){
+ const s=t.size,reg=t.r,w=[0,200,300,420][s],h=[0,64,96,140][s],wall=WALL[reg],stone=reg==='iron'||s===3;
+ const ban=S.owned[t.id]?S.look.shirt:t.hall==='lantern'?'#e8b730':t.hall==='gull'?'#b8322a':'#7a6a50';
+ // roofs behind wall
+ for(let i=0;i<s+2;i++){const bx=x+40+i*(w-60)/(s+1.5),bh=h+20+rnd(i+s)*40;sx.fillStyle=reg==='sand'?'#c69456':shade(wall,.8);sx.fillRect(bx,GY-bh,40,bh);
+  sx.fillStyle=reg==='sand'?'#b07f45':reg==='frost'?'#e9eef0':'#7a3b2a';sx.beginPath();if(reg==='sand'){sx.arc(bx+20,GY-bh,20,Math.PI,0)}else{sx.moveTo(bx-6,GY-bh);sx.lineTo(bx+20,GY-bh-24);sx.lineTo(bx+46,GY-bh)}sx.fill()}
+ if(s===1){sx.strokeStyle=wall;sx.lineWidth=5;sx.beginPath();for(let i=0;i<=w;i+=14){sx.moveTo(x+i,GY);sx.lineTo(x+i,GY-38)}sx.stroke();sx.lineWidth=3;sx.beginPath();sx.moveTo(x,GY-30);sx.lineTo(x+w,GY-30);sx.stroke()}
+ else{sx.fillStyle=wall;sx.fillRect(x,GY-h,w,h);
+  if(stone){sx.strokeStyle='#00000022';sx.lineWidth=1;for(let yy=GY-h+12;yy<GY;yy+=12){sx.beginPath();sx.moveTo(x,yy);sx.lineTo(x+w,yy);sx.stroke()}
+   sx.fillStyle=wall;for(let i=0;i<w;i+=22)sx.fillRect(x+i,GY-h-10,12,10)}
+  else{sx.fillStyle=shade(wall,.85);for(let i=0;i<w;i+=12){sx.beginPath();sx.moveTo(x+i,GY-h);sx.lineTo(x+i+6,GY-h-10);sx.lineTo(x+i+12,GY-h);sx.fill()}}}
+ // gatehouse at the left end, facing the road
+ const gw=s===1?46:60,gh=s===1?70:h+40;sx.fillStyle=shade(wall,.9);sx.fillRect(x-10,GY-gh,gw+20,gh);
+ sx.fillStyle='#1d140c';sx.beginPath();sx.moveTo(x+8,GY);sx.lineTo(x+8,GY-gh*.45);sx.arc(x+gw/2,GY-gh*.45,gw/2-8,Math.PI,0);sx.lineTo(x+gw-8,GY);sx.fill();
+ if(s===3){sx.fillStyle=shade(wall,.75);sx.fillRect(x+w-40,GY-h-60,50,h+60);sx.fillRect(x+w-46,GY-h-70,62,12)}
+ // banners
+ const wav=Math.sin(time*3)*3;[[x+gw/2,GY-gh],[s===3?x+w-15:null,GY-h-70]].forEach(([bx,by])=>{if(bx==null)return;
+  sx.strokeStyle='#3a2a1c';sx.lineWidth=2;sx.beginPath();sx.moveTo(bx,by);sx.lineTo(bx,by-34);sx.stroke();sx.fillStyle=ban;sx.beginPath();sx.moveTo(bx,by-34);sx.quadraticCurveTo(bx+14,by-30+wav,bx+26,by-28);sx.lineTo(bx,by-20);sx.fill()});
+ // sign
+ sx.fillStyle='#5a3e26';sx.fillRect(x-70,GY-46,4,46);sx.fillStyle='#8a6a48';rr(x-110,GY-62,84,22,3);sx.fillStyle='#f3e6c8';sx.font='bold 12px Georgia,serif';sx.textAlign='center';sx.fillText(t.n,x-68,GY-47);
+}
+function wxOverlay(reg,time,k){sx.save();sx.globalAlpha=Math.min(1,k*1.6);
+ if(reg==='sand'){sx.fillStyle='#b9894a55';sx.fillRect(0,0,SW,SH);sx.strokeStyle='#f0d49a99';sx.lineWidth=2;for(let i=0;i<70;i++){const x=((i*173-time*700)%1100+1100)%1100-70,y=rnd(i)*SH;sx.beginPath();sx.moveTo(x,y);sx.lineTo(x+40,y+3);sx.stroke()}}
+ else if(reg==='frost'){sx.fillStyle='#ffffff40';sx.fillRect(0,0,SW,SH);sx.fillStyle='#fff';for(let i=0;i<160;i++){const x=((rnd(i)*SW-time*140+i*7)%SW+SW)%SW,y=(rnd(i+9)*SH+time*170)%SH;sx.fillRect(x,y,3,3)}}
+ else if(reg==='iron'){sx.fillStyle='#6b625a40';sx.fillRect(0,0,SW,SH);sx.fillStyle='#5b524a';for(let i=0;i<10;i++){const x=480+rnd(i)*440,y=(rnd(i+3)*GY+time*320)%GY;sx.beginPath();sx.arc(x,y,4+rnd(i+5)*6,0,7);sx.fill()}}
+ else{sx.fillStyle='#3c4a5a40';sx.fillRect(0,0,SW,SH);sx.strokeStyle='#d6e8f4aa';sx.lineWidth=1.5;for(let i=0;i<160;i++){const x=((rnd(i)*SW-time*90)%SW+SW)%SW,y=(rnd(i+9)*SH+time*750)%SH;sx.beginPath();sx.moveTo(x,y);sx.lineTo(x-4,y+14);sx.stroke()}}
+ sx.restore()}
+function drawScene(){
+ const t=S.trip,reg=T[t.p<.5?t.from:t.to].r,scroll=t.p*t.days*DAYPX,time=performance.now()/1000,walking=t.phase==='walk';
+ let g=sx.createLinearGradient(0,0,0,HOR);g.addColorStop(0,SKY[reg][0]);g.addColorStop(1,SKY[reg][1]);sx.fillStyle=g;sx.fillRect(0,0,SW,HOR+2);
+ sx.fillStyle=reg==='sand'?'#fff1bd':'#fffbe6';sx.beginPath();sx.arc(800,78,32,0,7);sx.fill();
+ sx.fillStyle='#ffffffb5';for(let i=0;i<5;i++){const x=((i*290-scroll*.04-time*6)%1450+1450)%1450-200;cloud(x,46+(i*37)%80,.8+rnd(i)*.6)}
+ farLayer(reg,scroll*.08,1,FARC[reg][0],1.25);farLayer(reg,scroll*.16,0,FARC[reg][1],.8);
+ if(reg==='salt'){sx.fillStyle='#5f93a0';sx.fillRect(0,HOR-6,SW,10)}
+ g=sx.createLinearGradient(0,HOR,0,SH);g.addColorStop(0,GRD[reg][0]);g.addColorStop(1,GRD[reg][1]);sx.fillStyle=g;sx.fillRect(0,HOR,SW,SH-HOR);
+ props(reg,scroll*.35,HOR+18,.55,90,.7);
+ props(reg,scroll*.6,HOR+70,.85,150,.6);
+ sx.fillStyle=reg==='frost'?'#cfc8bb':reg==='sand'?'#d9b878':'#a98b63';sx.fillRect(0,GY-32,SW,48);
+ sx.fillStyle='#00000016';for(let i=0;i<40;i++){const x=((i*61-scroll)%2440+2440)%2440-40;sx.fillRect(x,GY-22+(i%3)*10,16,3)}
+ const bx=300+300+(1-t.p)*t.days*DAYPX;if(bx<SW+60)building(bx,T[t.to],time);
+ const objs=t.ents.map(e=>({e,x:300+150+(e.at-t.p)*t.days*DAYPX})).filter(o=>o.x>-200&&o.x<SW+260);
+ objs.forEach(o=>drawEnt(o.e,o.x,time,walking));
+ drawParty(300,GY,time,walking,scroll);
+ props(reg,scroll*1.35,SH+6,1.3,420,.45,true);
+ const wx=t.ents.find(e=>e.kind==='weather'&&Math.abs(e.at-t.p)*t.days*DAYPX<420);if(wx)wxOverlay(wx.reg,time,1-Math.abs(wx.at-t.p)*t.days*DAYPX/420);
+ // HUD
+ sx.fillStyle='#1c1814cc';rr(14,14,360,58,8);sx.fillStyle='#f0e6d2';sx.font='600 15px Georgia,serif';sx.textAlign='left';
+ sx.fillText(`${T[t.from].n}  →  ${T[t.to].n}`,26,36);sx.font='12px system-ui,sans-serif';sx.fillStyle='#a8997f';
+ sx.fillText(`Day ${Math.min(t.d+1,t.days)} of ${t.days} · ${REG[reg].n} · ${VES[S.vessel].n} · ${ROUTES[t.route||'main'].n}`,26,54);
+ sx.fillStyle='#0006';rr(26,60,336,5,2);sx.fillStyle='#e0a943';rr(26,60,336*t.p,5,2);
+ for(const e of t.ents){sx.fillStyle=isFoe(e)?'#e06a5f':'#f0e6d2';sx.fillRect(26+336*e.at-1,58,2,9)}
+}
+
+/* ================= COMBAT ================= */
+function allies(){
+ const va=VES[S.vessel].arm*.4;
+ return [{ref:S,name:S.name+' (you)',get hp(){return S.hp},set hp(v){S.hp=v},max:pMax(),dmg:pDmg(),arm:pArm(),me:true},
+  ...S.party.map(m=>({ref:m,name:m.name,role:m.role,get hp(){return m.hp},set hp(v){m.hp=v},max:m.max,dmg:m.dmg,arm:m.arm+va}))];
+}
+function startCombat(enc,done,ambush){
+ C={...enc,done,log:[enc.intro],over:null,used:{},wall:0,guard:false,guarded:false};
+ openModal();
+ if(ambush){C.log.push('<span class="bad">You can\'t get away! They strike first.</span>');enemyTurn();check()}else renderCombat();
+}
+function hit(dmg,arm){return Math.max(1,Math.round(dmg*(.75+Math.random()*.5)-arm*(.7+Math.random()*.3)))}
+const leader=()=>C.enemies.filter(e=>e.hp>0).reduce((m,e)=>!m||e.max>m.max?e:m,null);
+// mode: attack (spread out), focus (everyone on the leader, you +15%), guard (half damage dealt and taken; protects fragile cargo)
+function cRound(mode='attack'){
+ if(C.over)return;
+ const lead=leader();C.guard=mode==='guard';if(C.guard)C.guarded=true;
+ if(mode==='focus')C.log.push(`<span class="acc">"Bring down ${lead.name}!"</span>`);
+ if(C.guard)C.log.push('<span class="acc">You circle the wagons and brace behind them.</span>');
+ for(const a of allies().filter(a=>a.hp>0)){const en=C.enemies.filter(e=>e.hp>0);if(!en.length)break;
+  if(a.role==='medic'){const hurt=allies().filter(x=>x.hp>0&&x.hp<x.max*.5).sort((x,y)=>x.hp/x.max-y.hp/y.max)[0];
+   if(hurt){const h=Math.round(hurt.max*.15);hurt.hp=Math.min(hurt.max,hurt.hp+h);C.log.push(`<span class="good">${a.name} patches up ${hurt.me?'you':hurt.name} (+${h}).</span>`);continue}}
+  const t=mode==='focus'&&lead.hp>0?lead:pick(en);
+  const dm=a.dmg*(a.role==='archer'?1.2:1)*(mode==='focus'&&a.me?1.15:1)*(C.guard&&a.role!=='archer'?.5:1);
+  const d=hit(dm,t.arm);t.hp=Math.max(0,t.hp-d);C.log.push(`${a.name} hits ${t.name} for ${d}.${t.hp<=0?' <span class="good">'+t.name+' falls!</span>':''}`)}
+ enemyTurn();check();
+}
+function enemyTurn(){
+ const mult=(C.guard?.5:1)*(C.wall>0?.5:1);
+ for(const e of C.enemies.filter(e=>e.hp>0)){const al=allies().filter(a=>a.hp>0);if(!al.length)break;
+  const gd=al.find(a=>a.role==='guard'),t=gd&&Math.random()<.45?gd:pick(al);
+  const d=Math.max(1,Math.round(hit(e.dmg,t.arm)*mult));t.hp=Math.max(0,t.hp-d);C.log.push(`<span class="bad">${e.name} hits ${t.name} for ${d}.</span>${t.hp<=0?' '+t.name+' goes down!':''}`)}
+ if(C.wall>0)C.wall--;C.guard=false;
+}
+// Each companion's skill works once per fight and doesn't use up the round
+function cSkill(i){if(C.over)return;const m=S.party[+i];if(!m||m.hp<=0||C.used[m.name])return;C.used[m.name]=1;
+ if(m.role==='guard'){C.wall=2;C.log.push(`<span class="acc">${m.name} raises a shield wall! Damage halved for 2 rounds.</span>`)}
+ if(m.role==='archer')for(const e of C.enemies.filter(e=>e.hp>0)){const d=hit(m.dmg*.8,e.arm);e.hp=Math.max(0,e.hp-d);C.log.push(`${m.name}'s volley hits ${e.name} for ${d}.${e.hp<=0?' <span class="good">'+e.name+' falls!</span>':''}`)}
+ if(m.role==='medic'){for(const a of allies())if(a.hp>0)a.hp=Math.min(a.max,a.hp+a.max*.3);C.log.push(`<span class="good">${m.name} dresses everyone's wounds (+30%).</span>`)}
+ check()}
+function check(){
+ if(C.enemies.every(e=>e.hp<=0))return endCombat('win');
+ if(allies().every(a=>a.hp<=0))return endCombat('lose');
+ renderCombat();
+}
+function cAuto(){let n=0;while(!C.over&&n++<200)cRound()}
+function cFlee(){
+ if(C.over)return;
+ if(Math.random()<fleeChance()){C.log.push('<span class="acc">You break away and escape!</span>');endCombat('fled')}
+ else{C.log.push('<span class="bad">You fail to escape!</span>');enemyTurn();check()}
+}
+function cSurrender(){
+ if(C.over)return;
+ if(C.kind==='lantern'){
+  const f=Math.round(S.gold*.2),q=S.cargo.leaf||0;S.gold-=f;delete S.cargo.leaf;delete S.paid.leaf;S.rep.lantern-=5;
+  C.log.push(`<span class="acc">The wardens confiscate ${q} Blackleaf and fine you ${fmt(f)}g.</span>`);
+ }else{
+  const f=Math.round(Math.min(S.gold*.35,300*S.lvl));S.gold-=f;let lost=0;
+  for(const g in S.cargo){const l=Math.ceil(S.cargo[g]*.4);lost+=l;addGood(g,-l)}
+  C.log.push(`<span class="acc">You hand over ${fmt(f)}g and ${lost} goods. The raiders ride off laughing.</span>`);
+ }
+ endCombat('surrender');
+}
+function endCombat(res){
+ C.over=res;
+ if(res==='win'){
+  const g=C.enemies.reduce((a,e)=>a+e.gold,0),x=C.enemies.reduce((a,e)=>a+e.xp,0);
+  S.gold+=g;C.log.push(`<span class="good">Victory! +${fmt(g)} gold, +${x} XP.</span>`);gainXp(x);
+  if(C.kind==='gull'){S.kills.gull++;S.rep.lantern+=2;S.rep.gull-=3;addCrime(S.trip?S.trip.to:S.town,-3)}
+  if(C.kind==='lantern'){S.kills.lantern++;S.rep.lantern-=6;S.rep.gull+=3;checkExpel()}
+  if(C.kind==='beast'){S.kills.beast++;if(cargoUsed()<cap()&&Math.random()<.6){const q=Math.min(rint(1,3),cap()-cargoUsed());addGood('cloth',q);C.log.push(`You skin the beasts for ${q} Cloth.`)}}
+  log(`Won a fight: ${C.title.replace('!','')} (+${fmt(g)}g).`,'good');
+ }
+ if(res==='lose'){
+  const f=Math.round(Math.min(S.gold*.3,400*S.lvl));S.gold-=f;for(const g in S.cargo)addGood(g,-Math.ceil(S.cargo[g]*.5));
+  C.log.push(`<span class="bad">Your party is overwhelmed. You lose ${fmt(f)}g and half your cargo.</span>`);
+  log(`Defeated: ${C.title.replace('!','')}.`,'bad');
+ }
+ if(S.cargo.glass&&(res==='win'||res==='lose')){const q=S.cargo.glass,l=Math.min(q,Math.max(1,Math.round(q*FRAGILE.glass*(C.guarded?.35:1)*(.5+Math.random()))));
+  addGood('glass',-l);C.log.push(`<span class="bad">${l} Glass shattered in the fight${C.guarded?'. Defending the wagon saved the rest':''}.</span>`);log(`${l} Glass broke in a fight.`,'bad')}
+ if(res==='fled')log(`Escaped: ${C.title.replace('!','')}.`);
+ if(res==='surrender')log(`Surrendered to: ${C.title}.`,'bad');
+ for(const m of [...S.party])if(m.hp<=0){if(res!=='win'&&Math.random()<.4){S.party.splice(S.party.indexOf(m),1);C.log.push(`<span class="bad">${m.name} has died.</span>`);log(`${m.name} died in battle.`,'bad')}else m.hp=1}
+ if(S.hp<=0)S.hp=Math.round(pMax()*.25);
+ if(C.onEnd)C.onEnd(res);
+ renderCombat();save();
+}
+function closeCombat(){const c=C;C=null;closeModal();render();c.done&&c.done(c.over)}
+
+/* ================= QUESTS ================= */
+const halls=k=>TOWNS.filter(t=>t.hall===k).map(t=>t.id);
+function genQuest(){
+ const s=S.qs,here=S.town;
+ if(S.guild==='lantern'){
+  if(s===0){const t=pick(halls('lantern').filter(x=>x!==here));return {type:'deliver',good:'iron',qty:10,to:t,reward:400,txt:`The Lanterns need iron for new lamps. Deliver 10 Iron to ${T[t].n}.`}}
+  if(s===1)return {type:'kill',who:'gull',n:3,base:S.kills.gull,reward:900,txt:'Defeat 3 bands of Red Gull raiders on the roads, then report to any Lantern hall.'};
+  if(s===2){const t=pick(TOWNS.filter(x=>x.r==='sand'&&x.id!==here)).id;return {type:'deliver',good:'silver',qty:6,to:t,reward:2200,txt:`Carry 6 Silver to ${T[t].n} to pay the desert garrisons.`}}
+  if(s===3){const t=pick(halls('gull').filter(x=>x!=='gullhaven'));return {type:'boss',boss:'rook',to:t,reward:5000,txt:`Break the Gull den at ${T[t].n} and defeat its captain, Rook.`}}
+  return {type:'boss',boss:'vask',to:'gullhaven',reward:20000,final:'lantern',txt:"Final charge: storm the Crimson Maw at Gullhaven and defeat Admiral Vask."};
+ }
+ if(s===0){const t=pick(TOWNS.filter(x=>!x.hall&&x.id!==here)).id;return {type:'deliver',good:'leaf',qty:6,to:t,reward:700,txt:`Smuggle 6 Blackleaf to our contact in ${T[t].n}. Avoid the Lanterns.`}}
+ if(s===1)return {type:'kill',who:'lantern',n:2,base:S.kills.lantern,reward:1000,txt:'Ambush 2 Lantern patrols on the road, then report to any Gull den.'};
+ if(s===2){const t=pick(halls('gull').filter(x=>x!==here));return {type:'deliver',good:'gems',qty:3,to:t,reward:2600,txt:`Bring 3 Gems to the den at ${T[t].n} to buy the Admiral's favor.`}}
+ if(s===3){const t=pick(halls('lantern').filter(x=>x!=='highcrest'));return {type:'boss',boss:'hale',to:t,reward:5000,txt:`Raid the Lantern armory at ${T[t].n} and defeat Armsmaster Hale.`}}
+ return {type:'boss',boss:'orlen',to:'highcrest',reward:20000,final:'gull',txt:'Final raid: climb the Lantern Spire at Highcrest and defeat High Warden Orlen.'};
+}
+function questDone(){
+ const q=S.q;S.gold+=q.reward;S.rep[S.guild]+=10;gainXp(40*(S.qs+1));
+ log(`Quest complete! +${fmt(q.reward)}g.`,'good');
+ if(q.final)unlockEnding(q.final);
+ S.qs++;S.q=null;save();
+}
+function checkExpel(){if(S.guild==='lantern'&&S.rep.lantern<-10){S.guild=null;S.q=null;S.qs=0;log('The Lanterns have expelled you from their order.','bad')}}
+function unlockEnding(k){
+ if(S.endings[k])return;S.endings[k]=S.day;save();
+ const e=ENDINGS[k];log(`ENDING UNLOCKED: ${e.n}`,'good');
+ setTimeout(()=>showMsg(`Ending: ${e.n}`,`<p>${e.d}</p><p class="sub">Reached on day ${S.day}. Endings found: ${Object.keys(S.endings).length} of 4.</p><p class="sub">The road goes on. You may keep playing.</p>`,()=>{}),C?0:50);
+}
+function checkEndings(){
+ if(S.gold>=FORTUNE&&!S.endings.fortune&&!C)unlockEnding('fortune');
+ if(TOWNS.every(t=>S.owned[t.id])&&!S.endings.conquest&&!C)unlockEnding('conquest');
+}
+
+/* ================= TAVERN ================= */
+function mercsAt(tid){
+ const per=Math.floor(S.day/6),r=mulberry(Math.floor(hash(tid+per)*1e9));const out=[];
+ for(let i=0;i<3;i++){const L=Math.max(1,S.lvl+Math.floor(r()*4)-2+(T[tid].wealth>=4?1:0)-(T[tid].wealth<=1?1:0));const key=tid+per+i;
+  if(S.hired[key])continue;
+  const name=MNAMES[Math.floor(r()*MNAMES.length)]+' '+MEPI[Math.floor(r()*MEPI.length)];
+  const max=30+L*9,role=ROLEK[Math.floor(r()*3)];out.push({key,name,lvl:L,hp:max,max,dmg:4+L*2,arm:L*.7,wage:3+L*2,fee:40*L+6*L*L,role})}
+ return out;
+}
+
+/* ================= ACTIONS ================= */
+const ACT={
+ tab:a=>{S.tab=a;render()},
+ buy:(g,q)=>{buy(g,q==='max'?1e9:+q);render()},
+ sell:(g,q)=>{sell(g,q==='all'?1e9:+q);render()},
+ weap:i=>{i=+i;const cost=WEAP[i].p-Math.floor(WEAP[S.weapon].p*.4);if(S.gold<cost)return;S.gold-=cost;S.weapon=i;log(`Equipped ${WEAP[i].n}.`);render()},
+ armr:i=>{i=+i;const cost=ARMR[i].p-Math.floor(ARMR[S.armor].p*.4);if(S.gold<cost)return;S.gold-=cost;S.armor=i;log(`Donned ${ARMR[i].n}.`);render()},
+ rest:()=>{const c=restCost();if(S.gold<c)return;S.gold-=c;S.hp=pMax();S.party.forEach(m=>m.hp=m.max);log('Your party rests and recovers fully.');render()},
+ hire:k=>{const m=mercsAt(S.town).find(x=>x.key===k);if(!m||S.gold<m.fee||S.party.length>=VES[S.vessel].party-1)return;
+  S.gold-=m.fee;S.hired[k]=1;const {key,fee,...mm}=m;S.party.push(mm);log(`${m.name} joins your party.`,'good');render()},
+ dismiss:i=>{const m=S.party.splice(+i,1)[0];log(`${m.name} leaves your party.`);render()},
+ ves:i=>{i=+i;const v=VES[i];if(!canBuyVes(i).ok)return;S.gold-=v.gold;for(const g in v.cost)addGood(g,-v.cost[g]);S.vessel=i;log(`You now travel by ${v.n}.`,'good');render()},
+ join:k=>{S.guild=k;S.qs=0;S.q=null;const o=k==='lantern'?'gull':'lantern';S.rep[o]-=25;log(`You joined the ${k==='lantern'?'Lanterns':'Red Gulls'}.`,'good');render()},
+ quest:()=>{S.q=genQuest();log(`New quest: ${S.q.txt}`,'acc');render()},
+ turnin:()=>{const q=S.q;if(q.type==='deliver'){addGood(q.good,-q.qty)}questDone();render()},
+ assault:()=>{const b=BOSSES[S.q.boss]();startCombat({...b,kind:'boss',surrender:false,onEnd:r=>{if(r==='win')questDone()}},()=>{})},
+ fast:a=>{S.fast=+a;renderSpeed()},
+ ev:a=>evAct(a),
+ stat:k=>{if(S.pts<=0)return;S.pts--;S.st[k]++;if(k==='def')S.hp+=5;render()},
+ travel:(t,r)=>travel(t,r||'main'),
+ sellprof:()=>{for(const [g,k] of profitPlan().items)sell(g,k);render()},
+ ctake:k=>{const c=boardAt(S.town).find(x=>x.key===k);if(!c||S.gold<c.dep||S.cons.length>=3)return;S.gold-=c.dep;S.took[k]=1;S.cons.push({...c,due:S.day+c.dead});
+  log(`Took a contract: ${c.qty} ${G[c.g].n} to ${T[c.to].n} by day ${S.day+c.dead}.`,'acc');render()},
+ cdeliver:i=>{const c=S.cons[+i];if(!c||c.to!==S.town||(S.cargo[c.g]||0)<c.qty)return;addGood(c.g,-c.qty);S.gold+=c.reward+c.dep;S.cons.splice(+i,1);
+  gainXp(Math.round(c.reward/20));S.rep.lantern+=1;log(`Contract fulfilled: ${c.qty} ${G[c.g].n} delivered to ${T[c.to].n} (+${fmt(c.reward)}g).`,'good');render()},
+ whbuy:()=>{const t=T[S.town],c=Math.round(WH_COST[t.size]*(S.owned[t.id]?.5:1));if(S.wh[t.id]||S.gold<c)return;S.gold-=c;S.wh[t.id]={goods:{},paid:{},stall:false};log(`Bought a warehouse in ${t.n}.`,'good');render()},
+ whput:(g,q)=>{whStore(g,q==='all'?1e9:+q);render()},
+ whtake:(g,q)=>{whTake(g,q==='all'?1e9:+q);render()},
+ stall:()=>{const w=S.wh[S.town];if(!w)return;w.stall=!w.stall;log(w.stall?`Hired a stall keeper in ${T[S.town].n}.`:`Dismissed your stall keeper in ${T[S.town].n}.`);render()},
+ gar:i=>{if(!S.owned[S.town])return;S.gar[S.town]=+i;log(`${T[S.town].n}: ${GAR[+i].n.toLowerCase()} ${+i?'stationed':'dismissed'}.`);render()},
+ feast:()=>{const t=T[S.town],c=Math.round(t.pop/12);if(!S.owned[t.id]||S.gold<c)return;S.gold-=c;S.unrest[t.id]=Math.max(0,(S.unrest[t.id]||0)-25);log(`You held a feast in ${t.n}. Unrest falls.`,'good');render()},
+ petition:()=>{const id=S.town,p=S.pet[id];if(!p||(S.cargo[p.g]||0)<p.q)return;addGood(p.g,-p.q);delete S.pet[id];S.unrest[id]=Math.max(0,(S.unrest[id]||0)-40);log(`You answered ${T[id].n}'s petition. Unrest falls.`,'good');render()},
+ look:(k,v)=>{S.look[k]=k==='hat'?+v:v;render()},
+ newgame:()=>{modalCb=null;$('#mbox').innerHTML=`<h3>Start over?</h3><p>This journey will be lost.</p><div style="text-align:right"><button class="big" data-act="m-close">Keep playing</button> <button class="big pri" data-act="reset">Start over</button></div>`;openModal()},
+ reset:()=>{try{localStorage.removeItem('wayfarer-save')}catch(e){}S=null;startScreen()},
+ 'c-round':()=>cRound(),'c-focus':()=>cRound('focus'),'c-guard':()=>cRound('guard'),'c-skill':i=>cSkill(i),'c-auto':()=>cAuto(),'c-flee':()=>cFlee(),'c-surr':()=>cSurrender(),'c-close':()=>closeCombat(),
+ 'm-close':()=>{const f=modalCb;modalCb=null;closeModal();render();f&&f()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;ACT[b.dataset.act]?.(b.dataset.a,b.dataset.b)});
+document.addEventListener('change',e=>{const b=e.target.closest('[data-look]');if(b)ACT.look(b.dataset.look,b.value)});
+const restCost=()=>10+S.lvl*5+S.party.length*8;
+function canBuyVes(i){const v=VES[i];const miss=[];
+ for(const g in v.cost)if((S.cargo[g]||0)<v.cost[g])miss.push(`${v.cost[g]-(S.cargo[g]||0)} ${G[g].n}`);
+ if(S.gold<v.gold)miss.push(`${fmt(v.gold-S.gold)}g`);
+ const after=cargoUsed()-Object.values(v.cost).reduce((a,b)=>a+b,0);
+ if(after>v.cap)miss.push('too much cargo');
+ if(S.party.length>v.party-1)miss.push('party too large');
+ return {ok:!miss.length&&i!==S.vessel,miss}}
+
+/* ================= MODAL ================= */
+let modalCb=null;
+function openModal(){$('#modal').classList.add('show')}
+function closeModal(){$('#modal').classList.remove('show')}
+function showMsg(title,html,cb){modalCb=cb;$('#mbox').innerHTML=`<h3>${title}</h3><div>${html}</div><div style="text-align:right;margin-top:14px"><button class="big pri" data-act="m-close">Continue</button></div>`;openModal()}
+function fighterHtml(f,enemy){const p=Math.max(0,f.hp)/f.max*100;
+ return `<div class="fighter ${enemy?'enemy':''} ${f.hp<=0?'dead':''}"><div class="row"><span>${f.name}${f.lvl?` <span class="sub">L${f.lvl}</span>`:''}${f.role?` <span class="sub">${ROLES[f.role].n}</span>`:''}</span><span class="sub">${Math.ceil(Math.max(0,f.hp))}/${f.max}</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`}
+function renderCombat(){
+ const o=C.over;
+ $('#mbox').innerHTML=`<h3>${C.title}</h3>
+ <div class="sides"><div><h4>Your party</h4>${allies().map(a=>fighterHtml(a)).join('')}</div>
+ <div><h4>Foes</h4>${C.enemies.map(e=>fighterHtml(e,true)).join('')}</div></div>
+ <div id="clog">${C.log.map(l=>`<div>${l}</div>`).join('')}</div>
+ <div class="row">${o?`<span></span><button class="big pri" data-act="c-close">Continue</button>`:
+  `<span><button class="big pri" data-act="c-round" title="Everyone attacks">Attack</button> <button class="big" data-act="c-focus" title="Everyone strikes the strongest foe; you hit 15% harder">Focus ${leader().name}</button> <button class="big" data-act="c-guard" title="Deal and take half damage this round. Protects fragile cargo.">Defend the wagon</button> <button class="big" data-act="c-auto" title="Attack every round until it's over">Fight it out</button></span>
+   <span><button class="big" data-act="c-flee">Flee</button>${C.surrender?` <button class="big" data-act="c-surr">${C.kind==='lantern'?'Submit':'Surrender'}</button>`:''}</span>`}</div>
+ ${o?'':(()=>{const sk=S.party.map((m,i)=>m.hp>0&&!C.used[m.name]?`<button data-act="c-skill" data-a="${i}" title="${ROLES[m.role].d}">${m.name.split(' ')[0]}: ${ROLES[m.role].sk}</button>`:'').join('');
+   return sk?`<div class="skills"><span class="sub">Companion skills, once per fight:</span>${sk}</div>`:''})()}${C.wall>0?`<div class="sub acc">Shield wall: ${C.wall} round${C.wall>1?'s':''} left.</div>`:''}`;
+ const cl=$('#clog');cl.scrollTop=cl.scrollHeight;
+}
+
+/* ================= AVATAR ================= */
+function avatarSvg(L,s=64){
+ const hat=[
+  '',
+  `<ellipse cx="32" cy="17" rx="17" ry="4" fill="${L.hatc}"/><rect x="23" y="7" width="18" height="10" rx="3" fill="${L.hatc}"/>`,
+  `<path d="M14 18 L32 6 L50 18 L32 14 Z" fill="${L.hatc}"/>`,
+  `<path d="M18 30 Q18 6 32 6 Q46 6 46 30 L42 30 Q42 12 32 12 Q22 12 22 30Z" fill="${L.hatc}"/>`,
+  `<path d="M21 16 Q32 4 43 16 Z" fill="${L.hatc}"/><rect x="21" y="14" width="26" height="3" rx="1.5" fill="${L.hatc}"/>`,
+  `<rect x="22" y="8" width="20" height="9" rx="3" fill="${L.hatc}"/><path d="M40 9 Q52 0 50 12" stroke="#e0a943" stroke-width="3" fill="none"/>`,
+  `<path d="M21 15 Q32 7 43 15 L46 19 L21 17Z" fill="${L.hatc}"/>`][L.hat];
+ return `<svg width="${s}" height="${s}" viewBox="0 0 64 64"><rect x="22" y="44" width="8" height="16" fill="${L.pants}"/><rect x="34" y="44" width="8" height="16" fill="${L.pants}"/>
+ <rect x="18" y="28" width="28" height="18" rx="5" fill="${L.shirt}"/><circle cx="32" cy="21" r="9" fill="#e5b98f"/><circle cx="29" cy="20" r="1.2" fill="#222"/><circle cx="35" cy="20" r="1.2" fill="#222"/>${hat}</svg>`}
+
+/* ================= RENDER: TOP / PANEL ================= */
+function renderTop(){
+ const v=VES[S.vessel];
+ $('#top').innerHTML=`<span class="title">Wayfarer's Fortune</span>
+ <span>Day <b>${S.day}</b></span><span>Gold <b>${fmt(S.gold)}</b></span>
+ <span>Lv <b>${S.lvl}</b> <span class="bar" title="XP"><i style="width:${S.xp/xpNeed()*100}%;background:var(--acc)"></i></span></span>
+ <span>HP <b>${Math.ceil(S.hp)}/${pMax()}</b></span>
+ <span>Cargo <b>${cargoUsed()}/${v.cap}</b></span><span>Party <b>${S.party.length+1}/${v.party}</b></span>
+ <span>${v.n}</span><span class="sub">Lanterns ${S.rep.lantern} · Gulls ${S.rep.gull}${S.guild?` · member of <b>${S.guild==='lantern'?'Lanterns':'Red Gulls'}</b>`:''}</span>`;
+}
+function render(){
+ if(!S)return;checkEndings();renderTop();renderPanel();renderDest();
+ $('#log').innerHTML=S.log.map(l=>`<div class="${l.c}"><span class="sub">D${l.d}</span> ${l.m}</div>`).join('');
+}
+function renderPanel(){
+ const t=T[S.town];
+ if(S.trip){const tt=T[S.trip.to];$('#panel').innerHTML=`<h3>On the road</h3><p>Traveling from ${T[S.trip.from].n} to ${tt.n}. Day ${Math.min(S.trip.d+1,S.trip.days)} of ${S.trip.days}.</p><h4>Destination</h4><div><b>${tt.n}</b> <span class="sub">${REG[tt.r].n} · ${['','Village','Town','City'][tt.size]}</span></div>${statLine(tt)}<p class="sub">Roads near high-crime towns are more dangerous. Use the pace buttons to speed up the journey.</p>`;return}
+ const tabs=[['market','Market'],['board','Board'],['store','Warehouse'],['outfit','Outfitter'],['tavern','Tavern'],['wright','Wright'],['guild','Guild'],...(S.owned[t.id]?[['rule','Rule']]:[]),['hero','Hero']];
+ if(S.tab==='rule'&&!S.owned[t.id])S.tab='market';
+ const hallTxt=t.hall==='lantern'?'<span class="acc">◆ Lantern hall</span>':t.hall==='gull'?'<span class="bad">▲ Gull den</span>':'';
+ let h=`<h3>${t.n} ${S.owned[t.id]?'⚑':''}</h3><div class="sub">${REG[t.r].n} · ${['','Village','Town','City'][t.size]} ${hallTxt}</div>${statLine(t)}
+ <div class="tabs" style="margin-top:8px">${tabs.map(([k,n])=>`<button class="${S.tab===k?'on':''}" data-act="tab" data-a="${k}">${n}${k==='hero'&&S.pts?' •':''}</button>`).join('')}</div>`;
+ h+=({market:pMarket,board:pBoard,store:pStore,rule:pRule,outfit:pOutfit,tavern:pTavern,wright:pWright,guild:pGuild,hero:pHero})[S.tab]();
+ $('#panel').innerHTML=h;
+}
+const gTags=g=>`${g.contra?'<span class="tag">illicit</span>':''}${PERISH[g.id]?'<span class="tag info" title="Loses some units every day on the road">perishable</span>':''}${FRAGILE[g.id]?'<span class="tag info" title="Some breaks in every fight">fragile</span>':''}`;
+function pMarket(){
+ const t=S.town,free=Math.max(0,cap()-cargoUsed());let h='';
+ S.cons.forEach((c,i)=>{if(c.to===t&&(S.cargo[c.g]||0)>=c.qty)h+=`<div class="row item"><span>Contract ready: ${c.qty} ${G[c.g].n}<div class="sub">Pays ${fmt(c.reward)}g plus your ${fmt(c.dep)}g deposit back</div></span><button class="pri" data-act="cdeliver" data-a="${i}">Deliver</button></div>`});
+ const plan=profitPlan();
+ if(plan.n)h+=`<div class="row item"><span>Sell everything that turns a profit<div class="sub">${plan.n} goods for about ${fmt(plan.got)}g, ${sg(plan.prof)}g over cost. Stops each good before its price drops below what you paid.</div></span><button class="pri" data-act="sellprof">Sell</button></div>`;
+ h+=`<table><tr><th>Good</th><th class="n">Own</th><th class="n">Buy</th><th class="n">Sell</th><th></th></tr>`;
+ for(const g of GOODS){const b=buyP(t,g.id),s=sellP(t,g.id),have=S.cargo[g.id]||0;
+  if(b==null&&!have)continue;
+  const paid=S.paid[g.id];const pc=paid&&s!=null?(s>paid?'good':s<paid?'bad':''):'';
+  const all=have&&s!=null?simSell(t,g.id,have):null,fill=b!=null&&free?simBuy(t,g.id,free,S.gold):null;
+  h+=`<tr><td>${g.n}${gTags(g)}${all!=null&&have>1?`<div class="sub">All ${have} → ${fmt(all)}g, avg ${fmt(all/have)}${paid!=null?` · ${sg(all-Math.round(paid*have))}`:''}</div>`:''}</td><td class="n">${have||''}${paid&&have?`<div class="sub">@${Math.round(paid)}</div>`:''}</td>
+  <td class="n">${b??'—'}</td><td class="n ${pc}">${s??'—'}</td>
+  <td class="btns">${b!=null?`<button data-act="buy" data-a="${g.id}" data-b="1">+1</button><button data-act="buy" data-a="${g.id}" data-b="10">+10</button><button data-act="buy" data-a="${g.id}" data-b="max" title="${fill&&fill.n?`Buy ${fill.n} for ${fmt(fill.cost)}g, avg ${fmt(fill.cost/fill.n)} each`:'No room or gold'}" ${fill&&fill.n?'':'disabled'}>Fill</button>`:''}
+  ${s!=null&&have?` <button data-act="sell" data-a="${g.id}" data-b="1">−1</button><button data-act="sell" data-a="${g.id}" data-b="all">All</button>`:''}</td></tr>`}
+ return h+`</table>${newsHtml(t)}<p class="sub">Cargo ${cargoUsed()}/${cap()}. Prices rise as you buy and fall as you sell, then drift back over the days. Hover Fill to see the cost of filling your free space. ${REG[T[t].r].n} produces ${REG[T[t].r].cheap.map(x=>G[x].n).join(', ')} cheaply and pays well for ${REG[T[t].r].want.map(x=>G[x].n).join(', ')}.</p>`;
+}
+function pBoard(){const t=S.town;let h='';
+ if(S.cons.length){h+=`<h4 style="margin-top:0">Your contracts · ${S.cons.length}/3</h4>`;S.cons.forEach((c,i)=>{const have=S.cargo[c.g]||0,ready=t===c.to&&have>=c.qty;
+  h+=`<div class="item"><div class="row"><span>${c.qty} ${G[c.g].n} → <b>${T[c.to].n}</b></span>${ready?`<button class="pri" data-act="cdeliver" data-a="${i}">Deliver</button>`:''}</div><div class="sub">Pays ${fmt(c.reward)}g + ${fmt(c.dep)}g deposit back · due day ${c.due} (<span class="${c.due-S.day<3?'bad':''}">${c.due-S.day} days left</span>) · you carry ${have}/${c.qty}</div></div>`})}
+ const b=boardAt(t);h+=`<h4${S.cons.length?'':' style="margin-top:0"'}>Notices in ${T[t].n}</h4>`;
+ if(!b.length)h+='<p class="sub">The board is empty. New notices go up every five days.</p>';
+ b.forEach(c=>{const d=Math.max(1,Math.ceil(dist(T[t],T[c.to])/(VES[S.vessel].spd*(1+S.st.trv*.04))));
+  h+=`<div class="item"><div class="row"><span>Deliver ${c.qty} ${G[c.g].n} to <b>${T[c.to].n}</b></span><button data-act="ctake" data-a="${c.key}" ${S.gold<c.dep||S.cons.length>=3?'disabled':''}>Accept · ${fmt(c.dep)}g deposit</button></div>
+  <div class="sub">Pays ${fmt(c.reward)}g · ${c.dead} days to deliver · about ${d} day${d>1?'s':''} away by ${VES[S.vessel].n}${c.qty>cap()?` · <span class="bad">more than your ${VES[S.vessel].n} can carry</span>`:''}</div></div>`});
+ return h+`<p class="sub">Buy the goods anywhere and bring them to the named town before the deadline. Contracts pay a fixed price, so a big delivery doesn't crash the market. The deposit comes back on delivery and is lost if you're late. Up to 3 at a time.</p>`}
+function pStore(){const t=T[S.town],w=S.wh[t.id],cost=Math.round(WH_COST[t.size]*(S.owned[t.id]?.5:1));
+ if(!w)return `<p style="margin-top:0">Buy a warehouse in ${t.n} to keep goods here between trips. Stored goods don't spoil or break, and raiders can't touch them. Add a stall keeper and they'll sell your stock a little at a time.</p>
+  <p class="sub">Room for ${WH_CAP[t.size]} goods.${S.owned[t.id]?' Half price in a town you rule.':''}</p><button class="big pri" data-act="whbuy" ${S.gold<cost?'disabled':''}>Buy warehouse · ${fmt(cost)}g</button>${whList()}`;
+ let h=`<div class="sub">Stored ${whUsed(w)}/${WH_CAP[t.size]} · Cargo ${cargoUsed()}/${cap()}</div><table><tr><th>Good</th><th class="n">Carried</th><th class="n">Stored</th><th class="n">Sells</th><th></th></tr>`;
+ let any=0;
+ for(const g of GOODS){const c=S.cargo[g.id]||0,st=w.goods[g.id]||0;if(!c&&!st)continue;any=1;
+  h+=`<tr><td>${g.n}</td><td class="n">${c||''}</td><td class="n">${st||''}${st?`<div class="sub">@${Math.round(w.paid[g.id]||0)}</div>`:''}</td><td class="n">${sellP(t.id,g.id)??'—'}</td>
+  <td class="btns">${c?`<button data-act="whput" data-a="${g.id}" data-b="10">Store 10</button><button data-act="whput" data-a="${g.id}" data-b="all">All</button>`:''}${st?` <button data-act="whtake" data-a="${g.id}" data-b="10">Take 10</button><button data-act="whtake" data-a="${g.id}" data-b="all">All</button>`:''}</td></tr>`}
+ h+=any?'</table>':'</table><p class="sub">Nothing carried or stored.</p>';
+ h+=`<h4>Stall</h4><div class="row item"><span>${w.stall?'A stall keeper is selling your stored goods.':'Hire a stall keeper to sell stored goods for you.'}<div class="sub">Sells up to ${stallRate(t.id)} a day at ${t.n}'s prices, only above what you paid. Selling slowly keeps the price from crashing. ${STALL_WAGE}g/day.</div></span><button data-act="stall">${w.stall?'Dismiss':'Hire'}</button></div>`;
+ return h+whList()}
+function whList(){const ids=Object.keys(S.wh);if(!ids.length)return '';
+ return `<h4>Your warehouses</h4>`+ids.map(id=>{const w=S.wh[id];return `<div class="sub">${T[id].n}${w.stall?' (stall open)':''}: ${Object.entries(w.goods).map(([g,q])=>`${q} ${G[g].n}`).join(', ')||'empty'}</div>`}).join('')}
+const ubar=u=>`<span class="cbar" style="width:70px"><i style="width:${u}%;background:${u>70?'#e06a5f':u>40?'#e0a943':'#8fc77a'}"></i></span>`;
+function pRule(){const t=T[S.town],id=t.id,u=Math.round(S.unrest[id]||0),g=S.gar[id]||0,pet=S.pet[id],feast=Math.round(t.pop/12);
+ let h=`<p style="margin-top:0">${t.n} flies your banner and pays <b>${tributeNow(id)}g/day</b> in tribute.</p>
+ <div>Unrest <b class="${u>70?'bad':u>40?'acc':'good'}">${u}</b> ${ubar(u)}</div>
+ <p class="sub">Unrest climbs with crime and with time, and cuts into tribute. At 100 the town rebels and you lose it.</p><h4>Garrison</h4>`+
+ GAR.map((x,i)=>`<div class="row item"><span>${x.n}<div class="sub">${i?`${x.c*t.size}g/day · calms unrest, cuts crime`:'No soldiers stationed'}</div></span>${i===g?'<span class="good">Current</span>':`<button data-act="gar" data-a="${i}">Station</button>`}</div>`).join('');
+ h+=`<h4>Win them over</h4><div class="row item"><span>Hold a feast<div class="sub">Unrest −25</div></span><button data-act="feast" ${S.gold<feast||u<1?'disabled':''}>${fmt(feast)}g</button></div>`;
+ if(pet)h+=`<div class="row item"><span>Petition: ${pet.q} ${G[pet.g].n}<div class="sub">You carry ${S.cargo[pet.g]||0}. Unrest −40.</div></span><button data-act="petition" ${(S.cargo[pet.g]||0)<pet.q?'disabled':''}>Give</button></div>`;
+ return h+holdList()}
+function holdList(){const ids=Object.keys(S.owned);if(!ids.length)return '';
+ return `<h4>Your towns · ${ids.length}/${TOWNS.length}</h4>`+ids.map(id=>{const u=Math.round(S.unrest[id]||0);return `<div class="row sub"><span>${T[id].n}${S.pet[id]?' <span class="acc">· petition</span>':''}</span><span>${GAR[S.gar[id]||0].n} · ${tributeNow(id)}g/day · unrest ${u} ${ubar(u)}</span></div>`}).join('')}
+function tierCap(){return [0,[2,1],[3,2],[4,3],[6,4],[7,5]][T[S.town].wealth]}
+function pOutfit(){
+ const [wc,ac]=tierCap();
+ const list=(arr,cur,max,act,lbl)=>arr.map((it,i)=>{if(i===0||i>max)return '';const cost=it.p-Math.floor(arr[cur].p*.4);
+  return `<div class="row item"><span>${it.n} <span class="sub">+${it.b} ${lbl}</span></span>${i===cur?'<span class="good">Equipped</span>':i<cur?'<span class="sub">—</span>':`<button data-act="${act}" data-a="${i}" ${S.gold<cost?'disabled':''}>${fmt(cost)}g</button>`}</div>`}).join('');
+ return `<h4>Weapons · you wield ${WEAP[S.weapon].n}</h4>${list(WEAP,S.weapon,wc,'weap','attack')}
+ <h4>Armor · you wear ${ARMR[S.armor].n}</h4>${list(ARMR,S.armor,ac,'armr','defense')}
+ <p class="sub">Prices include a 40% trade-in for your current gear. Larger towns stock finer goods.</p>`;
+}
+function pTavern(){
+ const room=VES[S.vessel].party-1-S.party.length;
+ let h=`<div class="row item"><span>Rest at the inn<div class="sub">Restore the whole party to full health</div></span><button data-act="rest" ${S.gold<restCost()?'disabled':''}>${restCost()}g</button></div>
+ <h4>Sellswords for hire</h4>`;
+ const ms=mercsAt(S.town);
+ if(!ms.length)h+='<p class="sub">No one is looking for work. Come back in a few days.</p>';
+ for(const m of ms)h+=`<div class="row item"><span>${m.name} <span class="sub">L${m.lvl} · ${ROLES[m.role].n}</span><div class="sub">${ROLES[m.role].d}</div><div class="sub">HP ${m.max} · Dmg ${m.dmg.toFixed(0)} · Arm ${m.arm.toFixed(1)} · wage ${m.wage}g/day</div></span><button data-act="hire" data-a="${m.key}" ${S.gold<m.fee||room<=0?'disabled':''}>${fmt(m.fee)}g</button></div>`;
+ if(room<=0)h+=`<p class="sub">Your ${VES[S.vessel].n} has no room for more companions. A bigger vessel carries a bigger party.</p>`;
+ h+=`<h4>Your party</h4>`;
+ if(!S.party.length)h+='<p class="sub">You travel alone.</p>';
+ S.party.forEach((m,i)=>h+=`<div class="row item"><span>${m.name} <span class="sub">L${m.lvl} · ${ROLES[m.role].n} · HP ${Math.ceil(m.hp)}/${m.max} · ${m.wage}g/day</span></span><button data-act="dismiss" data-a="${i}">Dismiss</button></div>`);
+ return h;
+}
+function pWright(){
+ return VES.map((v,i)=>{const c=canBuyVes(i);const cost=[...Object.entries(v.cost).map(([g,q])=>`${q} ${G[g].n}`),v.gold?fmt(v.gold)+'g':''].filter(Boolean).join(', ')||'free';
+  return `<div class="item"><div class="row"><b>${v.n}</b>${i===S.vessel?'<span class="good">Current</span>':`<button data-act="ves" data-a="${i}" ${c.ok?'':'disabled'}>Buy</button>`}</div>
+  <div class="sub">${v.d}</div><div class="sub">Cargo ${v.cap} · Party ${v.party} · Range ${v.range} · Speed ${v.spd} · Armor ${v.arm}</div>
+  <div class="sub">Cost: ${cost}${i!==S.vessel&&c.miss.length?` <span class="bad">(need ${c.miss.join(', ')})</span>`:''}</div></div>`}).join('')+
+  '<p class="sub">Vessels are paid for in goods from your cargo plus gold. Your old vessel is scrapped.</p>';
+}
+function pGuild(){
+ const t=T[S.town],q=S.q;let h=`<div class="row"><span>Lantern standing <b class="${S.rep.lantern<0?'bad':'good'}">${S.rep.lantern}</b></span><span>Gull standing <b class="${S.rep.gull<0?'bad':'good'}">${S.rep.gull}</b></span></div>`;
+ if(q){
+  let prog='',act='';
+  if(q.type==='deliver'){prog=`You carry ${S.cargo[q.good]||0}/${q.qty} ${G[q.good].n}.`;if(S.town===q.to&&(S.cargo[q.good]||0)>=q.qty)act='<button class="pri big" data-act="turnin">Deliver</button>'}
+  if(q.type==='kill'){const n=S.kills[q.who]-q.base;prog=`Progress: ${Math.min(n,q.n)}/${q.n}.`;if(n>=q.n&&t.hall===S.guild)act='<button class="pri big" data-act="turnin">Report</button>'}
+  if(q.type==='boss'){prog=`Travel to ${T[q.to].n} and choose to ${BOSSNAME[q.boss].toLowerCase()} when you reach its gates.`;if(S.town===q.to)act='<button class="pri big" data-act="assault">Attack now</button>'}
+  h+=`<h4>Current quest · ${S.qs+1} of 5</h4><div class="item"><div>${q.txt}</div><div class="sub">${prog} Reward ${fmt(q.reward)}g.</div><div style="margin-top:6px">${act}</div></div>`;
+ }
+ if(!t.hall){h+=`<p class="sub">${q?'':'There is no guild hall here. Lantern halls (◆) and Gull dens (▲) are marked on the map.'}</p>`;return h}
+ const isL=t.hall==='lantern',nm=isL?'Lanterns':'Red Gulls';
+ h+=`<h4>${isL?'Lantern hall':'Gull den'}</h4><p class="sub">${isL?'The Lanterns keep the roads lawful. They hunt raiders, escort caravans and frown hard on Blackleaf. Their quests are demanding.':'The Red Gulls answer to no one. They raid, smuggle and grow rich. Their work starts easy and grows bloody.'}</p>`;
+ if(!S.guild){
+  const req=isL?(S.rep.lantern>=0&&!S.cargo.leaf):(S.rep.gull>=-10);
+  h+=`<button class="big pri" data-act="join" data-a="${t.hall}" ${req?'':'disabled'}>Join the ${nm}</button> <span class="sub">${req?'You cannot join both.':isL?'Requires Lantern standing ≥ 0 and no Blackleaf.':'Requires Gull standing ≥ −10.'}</span>`;
+ }else if(S.guild===t.hall){
+  if(!q&&S.qs<5)h+=`<button class="big pri" data-act="quest">Ask for work</button>`;
+  if(S.qs>=5)h+=`<p class="good">You have completed every task the ${nm} could offer. They greet you as a legend.</p>`;
+ }else h+=`<p class="bad">The ${nm} eye you with open hostility.</p>`;
+ return h;
+}
+function pHero(){
+ const L=S.look;const stat=(k,n,d)=>`<div class="statrow"><span>${n}</span><b>${S.st[k]}</b><span>${S.pts?`<button data-act="stat" data-a="${k}">+</button> `:''}<span class="sub">${d}</span></span></div>`;
+ return `<div class="avatar">${avatarSvg(L,72)}<div><b>${S.name}</b><div class="sub">Level ${S.lvl} · ${fmt(S.xp)}/${fmt(xpNeed())} XP</div><div class="sub">Dmg ${pDmg().toFixed(1)} · Armor ${pArm().toFixed(1)}</div></div></div>
+ <h4>Stats ${S.pts?`· <span class="acc">${S.pts} points to spend</span>`:''}</h4>
+ ${stat('atk','Attack','More damage from any weapon')}${stat('def','Defense','More HP, stronger armor')}
+ ${stat('trv','Travel','Faster trips, fewer ambushes, better escapes')}${stat('trd','Trade','Better buy and sell prices (caps at 6)')}
+ <h4>Appearance</h4>
+ <div class="row">Hat <select data-look="hat">${HATS.map((h,i)=>`<option value="${i}" ${L.hat===i?'selected':''}>${h}</option>`).join('')}</select>
+ <input type="color" data-look="hatc" value="${L.hatc}" title="Hat color"> Shirt <input type="color" data-look="shirt" value="${L.shirt}"> Pants <input type="color" data-look="pants" value="${L.pants}"></div>
+ <h4>Record</h4><div class="sub">Gull bands beaten: ${S.kills.gull} · Lantern patrols beaten: ${S.kills.lantern} · Beasts slain: ${S.kills.beast}</div>
+ ${holdList()}
+ ${S.npcs.length?`<h4>People you've crossed</h4>`+S.npcs.slice(-8).reverse().map(n=>`<div class="sub">${n.name}: ${n.kind==='helped'?'helped':n.kind==='robbed'?'robbed':'paid off'} near ${T[n.town].n}, day ${n.day}${n.done?` · <span class="${n.kind==='helped'?'good':'bad'}">met again</span>`:''}</div>`).join(''):''}
+ <h4>Endings · ${Object.keys(S.endings).length}/4</h4>
+ ${Object.entries(ENDINGS).map(([k,e])=>`<div class="sub">${S.endings[k]?`<span class="good">✔ ${e.n}</span> (day ${S.endings[k]})`:'??? (undiscovered)'}</div>`).join('')}
+ <div style="margin-top:12px"><button data-act="newgame">New game</button></div>`;
+}
+function renderDest(){
+ const d=$('#dest');
+ if(S.trip){d.innerHTML=`<span class="sub">Traveling… day ${Math.min(S.trip.d+1,S.trip.days)} of ${S.trip.days}</span>`;return}
+ if(!S.sel){d.innerHTML=`<span class="sub">Click a town on the map to compare its prices with yours and pick a route. Towns inside the dotted circle are within your ${VES[S.vessel].n}'s range. ▲ and ▼ mark towns with news that moves prices.</span>${newsHtml()}`;return}
+ const t=T[S.sel],ok=reachable(t.id),v=view(t.id),days=routeDays(t.id,'main');
+ let h=`<div class="row"><span><b>${t.n}</b> <span class="sub">${REG[t.r].n} · ${['','Village','Town','City'][t.size]}${t.hall?` · ${t.hall==='lantern'?'Lantern hall':'Gull den'}`:''}${S.owned[t.id]?' · yours':''}</span></span>
+ <span>${ok?`<span class="sub">${days} day${days>1?'s':''}</span> <button class="pri big" data-act="travel" data-a="${t.id}">Travel</button>`:'<span class="bad">Out of range</span>'}</span></div>`;
+ h+=statLine(t);
+ if(ok){const rs=['safe','main',...(daysTo(t.id)>=2?['short']:[])];
+  h+=`<div class="routes">${rs.map(r=>{const dd=routeDays(t.id,r),dg=Math.round(danger(S.town,t.id,r)*100);
+   return `<button class="${r==='main'?'pri':''}" data-act="travel" data-a="${t.id}" data-b="${r}" title="${ROUTES[r].d}">${ROUTES[r].n} · ${dd} day${dd>1?'s':''} · <span class="${dg>40?'bad':dg>20?'acc':'good'}">${dg}% danger</span></button>`}).join('')}</div>`}
+ const free=Math.max(0,cap()-cargoUsed()),wages=S.party.reduce((a,m)=>a+m.wage,0)*days,guess=v.kind==='guess';
+ const there=gid=>withMk(t.id,v.mk,()=>[buyP(t.id,gid),sellP(t.id,gid)]);
+ const sellThere=(gid,q)=>withMk(t.id,v.mk,()=>simSell(t.id,gid,q));
+ const rows=GOODS.map(g=>{const hb=buyP(S.town,g.id),hs=sellP(S.town,g.id),[tb,ts]=there(g.id),have=S.cargo[g.id]||0;
+  if(hb==null&&tb==null&&!have)return null;
+  const r={g,hb,hs,tb,ts,pr:hb!=null&&ts!=null?ts-hb:null,have,paid:S.paid[g.id],load:null,carry:null};
+  if(r.pr!=null&&r.pr>0&&free>0)r.load=bestLoad(t.id,g.id,v.mk,days,free,S.gold);
+  if(have&&ts!=null&&r.paid!=null){const n=Math.floor(have*keep(g.id,days));r.carry=sellThere(g.id,n)-Math.round(r.paid*have)}
+  return r}).filter(Boolean);
+ const best=rows.reduce((m,r)=>r.load&&r.load.p>(m?m.load.p:0)?r:m,null);
+ const rng=x=>`${fmt(x*(1-v.spread))}–${fmt(x*(1+v.spread))}`;
+ const cell=(v2,far)=>v2==null?'<span class="sub">—</span>':far&&guess?`<span class="sub">${rng(v2)}</span>`:fmt(v2);
+ const ap=guess?'≈':'';
+ h+=`<div class="sub" style="margin-top:6px">${v.kind==='seen'?`Prices at ${t.n} as you last heard them, ${v.age?`${v.age} day${v.age>1?'s':''} ago`:'today'}. They may have moved since.`:`You've never had word from ${t.n}, so its prices are rough guesses. Visit, or hear from merchants and travelers, to learn them. A higher Trade stat narrows the guess.`}</div>`;
+ h+=`<div class="scroll"><table class="cmp"><tr><th>Good</th><th class="n">Buy here</th><th class="n">Sell here</th><th class="n">Buy at ${t.n}</th><th class="n">Sell at ${t.n}</th><th class="n">Per unit</th><th class="n">Best load</th><th class="n">You carry</th></tr>`+
+  rows.map(r=>`<tr class="${r===best?'best':''}"><td>${r.g.n}${gTags(r.g)}</td><td class="n">${cell(r.hb)}</td><td class="n">${cell(r.hs)}</td><td class="n">${cell(r.tb,1)}</td><td class="n">${cell(r.ts,1)}</td>
+   <td class="n">${r.pr==null?'<span class="sub">—</span>':ap+sg(r.pr)}</td>
+   <td class="n">${r.load?`${ap}${sg(r.load.p)} <span class="sub">×${r.load.n}</span>`:''}</td>
+   <td class="n">${r.have?`${r.have}${r.carry!=null?` (${ap}${sg(r.carry)})`:''}`:''}</td></tr>`).join('')+
+  `</table></div>${newsHtml(t.id)}<div class="sub" style="margin-top:4px">${best?`Best deal: <b class="good">${best.g.n}</b>, about ${sg(best.load.p-wages)}g after wages. `:free?'No full load looks profitable on this route. ':'No free cargo space. '}
+  <b>Best load</b> is the most profitable amount to buy here and sell at ${t.n}, up to your free space (${free}) and your purse. It allows for prices moving as you trade${rows.some(r=>PERISH[r.g.id])?' and for spoilage':''}: past a point, each extra unit earns less than it costs. <b>You carry</b> is your cargo's estimated profit there over what you paid.
+  ${wages?`Wages for the ${days}-day trip: <span class="bad">${fmt(wages)}g</span>.`:''}</div>`;
+ d.innerHTML=h;
+}
+
+/* ================= MAP ================= */
+const cv=$('#map'),cx=cv.getContext('2d');let base=null;
+function buildBase(){
+ base=document.createElement('canvas');base.width=960;base.height=600;const b=base.getContext('2d');
+ b.fillStyle='#d8c7a0';b.fillRect(0,0,960,600);
+ const r=mulberry(7);
+ // sea in the south-west
+ b.fillStyle='#6f9fb0';b.beginPath();b.moveTo(0,600);b.lineTo(0,470);b.quadraticCurveTo(30,560,150,580);b.quadraticCurveTo(200,590,330,600);b.fill();
+ for(const t of TOWNS){const g=b.createRadialGradient(t.x,t.y,10,t.x,t.y,125);g.addColorStop(0,REG[t.r].c+'dd');g.addColorStop(1,REG[t.r].c+'00');b.fillStyle=g;b.beginPath();b.arc(t.x,t.y,125,0,7);b.fill()}
+ for(let i=0;i<5000;i++){b.fillStyle=`rgba(80,60,30,${r()*.08})`;b.fillRect(r()*960,r()*600,1+r()*2,1+r()*2)}
+ // terrain glyphs
+ const glyph={frost:(x,y)=>{b.fillStyle='#4c6b5a';b.beginPath();b.moveTo(x,y-7);b.lineTo(x+5,y+4);b.lineTo(x-5,y+4);b.fill()},
+  iron:(x,y)=>{b.strokeStyle='#6b5a48';b.lineWidth=1.5;b.beginPath();b.moveTo(x-8,y+5);b.lineTo(x-2,y-5);b.lineTo(x+2,y);b.lineTo(x+5,y-3);b.lineTo(x+9,y+5);b.stroke()},
+  vale:(x,y)=>{b.fillStyle='#5f8a45';b.beginPath();b.arc(x,y,3.5,0,7);b.fill()},
+  salt:(x,y)=>{b.strokeStyle='#4f8580';b.lineWidth=1.2;b.beginPath();b.moveTo(x-6,y);b.quadraticCurveTo(x-3,y-3,x,y);b.quadraticCurveTo(x+3,y+3,x+6,y);b.stroke()},
+  sand:(x,y)=>{b.strokeStyle='#b08d50';b.lineWidth=1.2;b.beginPath();b.arc(x,y+6,8,Math.PI*1.2,Math.PI*1.8);b.stroke()}};
+ for(let i=0;i<700;i++){const x=r()*960,y=r()*600;let best=null,bd=1e9;for(const t of TOWNS){const d=Math.hypot(t.x-x,t.y-y);if(d<bd){bd=d;best=t}}
+  if(bd>22&&bd<110&&!(x<330&&y>470+ (x<150?0:60)))glyph[best.r](x,y)}
+ // roads
+ b.strokeStyle='#7d6441aa';b.lineWidth=1.5;b.setLineDash([4,4]);
+ for(let i=0;i<TOWNS.length;i++)for(let j=i+1;j<TOWNS.length;j++)if(dist(TOWNS[i],TOWNS[j])<175){b.beginPath();b.moveTo(TOWNS[i].x,TOWNS[i].y);b.lineTo(TOWNS[j].x,TOWNS[j].y);b.stroke()}
+ b.setLineDash([]);
+ // region names
+ b.font='italic 600 15px Georgia,serif';b.textAlign='center';b.fillStyle='#4a3b2499';
+ for(const k in REG){const ts=TOWNS.filter(t=>t.r===k);const x=ts.reduce((a,t)=>a+t.x,0)/ts.length,y=ts.reduce((a,t)=>a+t.y,0)/ts.length;
+  b.save();b.translate(x,y+(k==='vale'?-62:k==='salt'?-10:30));b.fillText(REG[k].n.toUpperCase().split('').join(' '),0,0);b.restore()}
+ // compass
+ b.strokeStyle='#4a3b24';b.fillStyle='#4a3b24';b.lineWidth=1;b.beginPath();b.arc(920,565,16,0,7);b.stroke();b.beginPath();b.moveTo(920,545);b.lineTo(925,565);b.lineTo(915,565);b.fill();b.font='10px Georgia';b.fillText('N',920,540);
+}
+function playerPos(){
+ if(S.trip){const a=T[S.trip.from],b=T[S.trip.to],p=S.trip.p??S.trip.d/S.trip.days;return {x:a.x+(b.x-a.x)*p,y:a.y+(b.y-a.y)*p}}
+ return T[S.town];
+}
+function draw(){
+ requestAnimationFrame(draw);
+ const now=performance.now(),dt=Math.min(.05,(now-(draw.last||now))/1000);draw.last=now;
+ if(!S||!base)return;
+ if(S.trip){if(!C&&!$('#modal').classList.contains('show'))tripTick(dt);if(S.trip)drawScene();return}
+ cx.drawImage(base,0,0);
+ const cur=T[S.town],v=VES[S.vessel];
+ if(!S.trip){cx.strokeStyle='#5a3f1c88';cx.setLineDash([3,5]);cx.lineWidth=1.5;cx.beginPath();cx.arc(cur.x,cur.y,v.range,0,7);cx.stroke();cx.setLineDash([])}
+ const tgt=S.trip?T[S.trip.to]:S.sel?T[S.sel]:null;
+ if(tgt){const from=S.trip?T[S.trip.from]:cur;cx.strokeStyle='#8a2f1c';cx.lineWidth=3;cx.setLineDash([8,5]);cx.beginPath();cx.moveTo(from.x,from.y);cx.lineTo(tgt.x,tgt.y);cx.stroke();cx.setLineDash([])}
+ // quest marker
+ if(S.q&&S.q.to){const q=T[S.q.to];const p=4+Math.sin(performance.now()/250)*2;cx.strokeStyle='#e0a943';cx.lineWidth=2.5;cx.beginPath();cx.arc(q.x,q.y,14+p,0,7);cx.stroke()}
+ for(const t of TOWNS){
+  const r=4+t.size*2.5,rch=!S.trip&&reachable(t.id);
+  if(t.id===hover||t.id===S.sel){cx.fillStyle='#fff6';cx.beginPath();cx.arc(t.x,t.y,r+6,0,7);cx.fill()}
+  cx.fillStyle=rch||t.id===S.town?'#4a2e17':'#4a2e1788';cx.strokeStyle='#f3e6c8';cx.lineWidth=2;
+  cx.beginPath();cx.arc(t.x,t.y,r,0,7);cx.fill();cx.stroke();
+  if(t.hall==='lantern'){cx.fillStyle='#f2c14e';cx.beginPath();cx.moveTo(t.x,t.y-r-10);cx.lineTo(t.x+4,t.y-r-5);cx.lineTo(t.x,t.y-r);cx.lineTo(t.x-4,t.y-r-5);cx.fill()}
+  if(t.hall==='gull'){cx.fillStyle='#c0392b';cx.beginPath();cx.moveTo(t.x,t.y-r-11);cx.lineTo(t.x+5,t.y-r-2);cx.lineTo(t.x-5,t.y-r-2);cx.fill()}
+  const ev=S.events.filter(e=>e.town===t.id||e.reg===t.r);
+  if(ev.length){cx.font='bold 14px system-ui';cx.textAlign='left';cx.lineWidth=3;cx.strokeStyle='#f3e6c8';ev.slice(0,3).forEach((e,i)=>{const gx=t.x+r+4+i*12;cx.strokeText(e.short?'▲':'▼',gx,t.y+5);cx.fillStyle=e.short?'#2f7a2a':'#2a5a8a';cx.fillText(e.short?'▲':'▼',gx,t.y+5)})}
+  if(S.cons.some(c=>c.to===t.id)){cx.strokeStyle='#e0a943';cx.lineWidth=2;cx.strokeRect(t.x-r-5,t.y-r-5,(r+5)*2,(r+5)*2)}
+  if(S.owned[t.id]){cx.strokeStyle='#2b1d10';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(t.x+r,t.y);cx.lineTo(t.x+r,t.y-16);cx.stroke();cx.fillStyle=S.look.shirt;cx.fillRect(t.x+r,t.y-16,10,7)}
+  cx.font=`${t.size===3?'bold ':''}12px system-ui,sans-serif`;cx.textAlign='center';cx.lineWidth=3;cx.strokeStyle='#f3e6c8cc';
+  cx.strokeText(t.n,t.x,t.y+r+13);cx.fillStyle=rch||t.id===S.town?'#2b1d10':'#2b1d1099';cx.fillText(t.n,t.x,t.y+r+13);
+ }
+ // player
+ const p=playerPos();
+ cx.fillStyle=S.look.shirt;cx.strokeStyle='#1b120a';cx.lineWidth=2.5;cx.beginPath();cx.arc(p.x,p.y,7,0,7);cx.fill();cx.stroke();
+ cx.fillStyle=S.look.hatc;cx.beginPath();cx.arc(p.x,p.y-2,4,Math.PI,0);cx.fill();
+ // hover tooltip
+ if(hover&&hover!==S.town&&!S.trip){const t=T[hover];const txt=(reachable(hover)?`${t.n}: ${daysTo(hover)} day${daysTo(hover)>1?'s':''}`:`${t.n}: out of range`)+` · crime ${crime(hover)}`;
+  cx.font='12px system-ui';const w=cx.measureText(txt).width+12;cx.fillStyle='#1c1814ee';cx.fillRect(t.x-w/2,t.y-44,w,20);cx.fillStyle='#f0e6d2';cx.fillText(txt,t.x,t.y-30)}
+}
+function renderSpeed(){document.querySelectorAll('#speed button').forEach(b=>b.classList.toggle('on',+b.dataset.a===(S.fast||1)))}
+function townAt(e){const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)*960/r.width,y=(e.clientY-r.top)*600/r.height;
+ let best=null,bd=20;for(const t of TOWNS){const d=Math.hypot(t.x-x,t.y-y);if(d<bd){bd=d;best=t.id}}return best}
+cv.addEventListener('mousemove',e=>{hover=townAt(e);cv.style.cursor=hover?'pointer':'default'});
+cv.addEventListener('mouseleave',()=>hover=null);
+cv.addEventListener('click',e=>{if(!S||S.trip||C)return;const t=townAt(e);if(!t)return;S.sel=t===S.town?null:t;renderDest()});
+cv.addEventListener('dblclick',e=>{if(!S||S.trip||C)return;const t=townAt(e);if(t&&reachable(t))travel(t)});
+
+/* ================= START ================= */
+function startScreen(){
+ const st={atk:0,def:0,trv:0,trd:0};const look={hat:1,hatc:'#5a3a22',shirt:'#3f6fa8',pants:'#4a3b2a'};let left=6;
+ const draw=()=>{
+  $('#mbox').innerHTML=`<h3>Wayfarer's Fortune</h3>
+  <p>The frontier is wide and lawless. Five regions and twenty-five towns trade in grain, iron, silver and gems. Red Gull raiders haunt the roads, and the Lanterns try to keep order. Buy low, sell high, hire sellswords, build a bigger vessel, and choose your path.</p>
+  <p class="sub">Four endings: amass 100,000 gold · finish the Lantern questline · finish the Red Gull questline · conquer every town.</p>
+  <div class="row" style="margin:10px 0"><label>Name <input id="nm" value="Wayfarer" maxlength="16"></label><span>${avatarSvg(look,56)}</span></div>
+  <h4>Allocate ${left} starting points</h4>
+  ${[['atk','Attack','More damage from any weapon'],['def','Defense','More HP, stronger armor'],['trv','Travel','Faster trips, fewer ambushes, better escapes'],['trd','Trade','Better prices (useful early, caps at 6)']].map(([k,n,d])=>
+   `<div class="statrow"><span>${n}</span><b>${st[k]}</b><span><button data-s="${k}" data-d="-1" ${st[k]?'':'disabled'}>−</button> <button data-s="${k}" data-d="1" ${left?'':'disabled'}>+</button> <span class="sub">${d}</span></span></div>`).join('')}
+  <h4>How to play</h4><ul class="sub" style="padding-left:18px;margin:4px 0">
+  <li>Click a town to compare its prices with yours, side by side. Double-click, or press Travel, to go.</li>
+  <li>Each region makes some goods cheaply and pays well for others. Trade between them.</li>
+  <li>You only know a town's prices once you've been there or heard from travelers. Watch the news (▲ ▼) for shortages and gluts.</li>
+  <li>Grain and wine spoil on long trips, and glass breaks in fights. Contracts on the Board pay a fixed price for deliveries.</li>
+  <li>Every vessel costs goods as well as gold. Bigger vessels carry more cargo and more companions.</li>
+  <li>Join the Lanterns (◆) or the Red Gulls (▲) for a five-part questline. At a town's gates you may enter peacefully or attack to seize it for daily tribute.</li></ul>
+  <div style="text-align:right;margin-top:12px"><button class="big pri" id="go" ${left?'disabled':''}>Set out</button></div>`;
+  $('#mbox').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const d=+b.dataset.d;st[b.dataset.s]+=d;left-=d;const n=$('#nm').value;draw();$('#nm').value=n});
+  $('#go').onclick=()=>{S=newState(($('#nm').value||'Wayfarer').trim(),st,look);S.hp=pMax();snapshot(S.town);newEvent();newEvent();
+   renderSpeed();log('You arrive in Millbrook with 200 gold, a walking staff, a padded vest, and big ambitions.');closeModal();save();render()};
+ };
+ openModal();draw();
+}
+buildBase();requestAnimationFrame(draw);
+S=load();
+if(S){migrate(S);S.trip=null;C=null;showScene(false);renderSpeed();log('Welcome back.');render()}else startScreen();
+</script>
+</body>
+</html>
