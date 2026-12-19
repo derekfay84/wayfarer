@@ -22,7 +22,8 @@ To host it, serve the file from any static host, such as GitHub Pages.
 ### Trading
 Each region produces some goods cheaply and pays well for others. Every unit you buy pushes the local price up, and every unit you sell pushes it down. Prices drift back over the following days. Villages react most to each trade and cities least. Expensive goods (Silver, Gems, Blackleaf) move the price more per unit than cheap ones.
 
-- **The comparison table** shows the price per unit in both towns. **Best load** shows the most profitable amount to buy here and sell there, after allowing for prices shifting as you trade and goods spoiling on the way.
+- **The comparison table** shows the price per unit in both towns. **Best load** shows the most profitable amount to buy here and sell there, after allowing for prices shifting as you trade and goods spoiling on the way. Its **Buy** button buys exactly that amount.
+- **Best cargo** appears above the table when you click a town in range. It is the most profitable mix of goods for that town, given your space and gold, with enough kept back for the trip's wages. **Buy all** buys the whole mix.
 - **Price knowledge.** You see live prices only where you stand. Towns you've visited show the prices from your last visit, and how many days ago that was. Towns you've never had word from show a rough range. Merchants, travelers you've helped, and rival traders can tell you prices elsewhere.
 - **Market news.** Shortages and gluts raise or lower a good's price in one town or a whole region for one to two weeks.
 - **Spoilage and breakage.** Grain and wine lose a little each day on the road, and glass breaks in fights.

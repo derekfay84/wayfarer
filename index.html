@@ -244,13 +244,37 @@ function view(tid){
  const k=S.known[tid];if(k&&k.mk)return {kind:'seen',mk:k.mk,age:S.day-k.day};
  return {kind:'guess',mk:ZERO,spread:clamp(.3-S.st.trd*.03,.12,.3)};
 }
-// Most profitable amount to buy here and sell at tid: keep adding units while the next one still sells for more than it costs
-function bestLoad(tid,gid,mk,days,free,gold){const here=S.town,m0=S.mk[here][gid],buys=[];let cost=0;
+// Cost and profit of each extra unit bought here and sold at tid, stopping once a unit no longer pays.
+// Goods already aboard sell there first, so they lower the starting price; goods owed to contracts don't.
+function unitGains(tid,gid,mk,days,free,gold){const here=S.town,m0=S.mk[here][gid],k=keep(gid,days),buys=[];let cost=0;
  while(buys.length<free){const p=buyP(here,gid);if(p==null||cost+p>gold)break;buys.push(p);cost+=p;S.mk[here][gid]=clamp(S.mk[here][gid]+imp(here,gid),-1,1.5)}
- S.mk[here][gid]=m0;const k=keep(gid,days);
- return withMk(tid,mk,()=>{const m1=S.mk[tid][gid];let n=0,c=0,got=0;
-  for(const p of buys){const s=sellP(tid,gid);if(s==null||s*k<=p)break;n++;c+=p;got+=s*k;S.mk[tid][gid]=clamp(S.mk[tid][gid]-imp(tid,gid)*k,-1,1.5)}
-  S.mk[tid][gid]=m1;return n?{n,p:Math.round(got-c)}:null})}
+ S.mk[here][gid]=m0;
+ const owed=S.cons.reduce((a,c)=>a+(c.g===gid?c.qty:0),0),held=Math.max(0,(S.cargo[gid]||0)-owed);
+ return withMk(tid,mk,()=>{const out=[],drop=q=>S.mk[tid][gid]=clamp(S.mk[tid][gid]-imp(tid,gid)*k*q,-1,1.5);
+  drop(held);
+  for(const p of buys){const s=sellP(tid,gid);if(s==null||s*k<=p)break;out.push({cost:p,gain:s*k-p});drop(1)}
+  return out})}
+// Most profitable amount of one good to buy here and sell at tid
+function bestLoad(tid,gid,mk,days,free,gold){const u=unitGains(tid,gid,mk,days,free,gold);
+ return u.length?{n:u.length,p:Math.round(u.reduce((a,x)=>a+x.gain,0))}:null}
+const tripWages=days=>S.party.reduce((a,m)=>a+m.wage,0)*days;
+const loadGold=days=>Math.max(0,S.gold-tripWages(days)); // keep enough back to pay the party on the way
+// Most profitable mix of goods for tid. Takes the most profitable unit next until space or gold runs out.
+// When gold is short, cheap goods can earn more in total, so it also tries charging each unit for the gold it ties up (w), and a few other orders, and keeps the best result.
+function loadPlan(tid){
+ const days=routeDays(tid,'main'),mk=view(tid).mk,free=Math.max(0,cap()-cargoUsed()),gold=loadGold(days);
+ const goods=GOODS.map(g=>({g:g.id,u:unitGains(tid,g.id,mk,days,free,gold)})).filter(x=>x.u.length);
+ let best=null;
+ const ranks=[0,.02,.05,.1,.15,.2,.25,.3,.4,.5,.6,.8,1,1.3,1.6,2,3].map(w=>u=>u.gain-w*u.cost);
+ ranks.push(u=>u.gain/u.cost,...goods.map((_,j)=>(u,i)=>i===j?1e9:u.gain/u.cost)); // also best return per gold, and each good first
+ for(const rank of ranks){
+  const take=goods.map(()=>0);let n=0,cost=0,p=0;
+  while(n<free){let bi=-1,bs=-Infinity;
+   goods.forEach((x,i)=>{const u=x.u[take[i]];if(u&&cost+u.cost<=gold&&rank(u,i)>bs){bs=rank(u,i);bi=i}});
+   if(bi<0)break;const u=goods[bi].u[take[bi]++];n++;cost+=u.cost;p+=u.gain}
+  if(n&&(!best||p>best.p))best={n,cost,p,items:goods.map((x,i)=>[x.g,take[i]]).filter(x=>x[1])}}
+ if(best)best.p=Math.round(best.p);
+ return best}
 const keep=(g,days)=>Math.pow(1-(PERISH[g]||0),days); // share of a good left after days on the road
 const sg=v=>`<span class="${v>0?'good':v<0?'bad':''}">${v>0?'+':v<0?'−':''}${fmt(Math.abs(v))}</span>`;
 // Sell each good unit by unit while the price stays above what you paid
@@ -981,6 +1005,10 @@ function mercsAt(tid){
 const ACT={
  tab:a=>{S.tab=a;render()},
  buy:(g,q)=>{buy(g,q==='max'?1e9:+q);render()},
+ buyload:g=>{const id=S.sel;if(!id||S.trip||!reachable(id))return;
+  if(g){const days=routeDays(id,'main'),l=bestLoad(id,g,view(id).mk,days,Math.max(0,cap()-cargoUsed()),loadGold(days));if(l)buy(g,l.n)}
+  else for(const [k,n] of loadPlan(id)?.items||[])buy(k,n);
+  render()},
  sell:(g,q)=>{sell(g,q==='all'?1e9:+q);render()},
  weap:i=>{i=+i;const cost=WEAP[i].p-Math.floor(WEAP[S.weapon].p*.4);if(S.gold<cost)return;S.gold-=cost;S.weapon=i;log(`Equipped ${WEAP[i].n}.`);render()},
  armr:i=>{i=+i;const cost=ARMR[i].p-Math.floor(ARMR[S.armor].p*.4);if(S.gold<cost)return;S.gold-=cost;S.armor=i;log(`Donned ${ARMR[i].n}.`);render()},
@@ -1212,27 +1240,28 @@ function renderDest(){
  if(ok){const rs=['safe','main',...(daysTo(t.id)>=2?['short']:[])];
   h+=`<div class="routes">${rs.map(r=>{const dd=routeDays(t.id,r),dg=Math.round(danger(S.town,t.id,r)*100);
    return `<button class="${r==='main'?'pri':''}" data-act="travel" data-a="${t.id}" data-b="${r}" title="${ROUTES[r].d}">${ROUTES[r].n} · ${dd} day${dd>1?'s':''} · <span class="${dg>40?'bad':dg>20?'acc':'good'}">${dg}% danger</span></button>`}).join('')}</div>`}
- const free=Math.max(0,cap()-cargoUsed()),wages=S.party.reduce((a,m)=>a+m.wage,0)*days,guess=v.kind==='guess';
+ const free=Math.max(0,cap()-cargoUsed()),wages=tripWages(days),guess=v.kind==='guess';
  const there=gid=>withMk(t.id,v.mk,()=>[buyP(t.id,gid),sellP(t.id,gid)]);
  const sellThere=(gid,q)=>withMk(t.id,v.mk,()=>simSell(t.id,gid,q));
  const rows=GOODS.map(g=>{const hb=buyP(S.town,g.id),hs=sellP(S.town,g.id),[tb,ts]=there(g.id),have=S.cargo[g.id]||0;
   if(hb==null&&tb==null&&!have)return null;
   const r={g,hb,hs,tb,ts,pr:hb!=null&&ts!=null?ts-hb:null,have,paid:S.paid[g.id],load:null,carry:null};
-  if(r.pr!=null&&r.pr>0&&free>0)r.load=bestLoad(t.id,g.id,v.mk,days,free,S.gold);
+  if(r.pr!=null&&r.pr>0&&free>0)r.load=bestLoad(t.id,g.id,v.mk,days,free,loadGold(days));
   if(have&&ts!=null&&r.paid!=null){const n=Math.floor(have*keep(g.id,days));r.carry=sellThere(g.id,n)-Math.round(r.paid*have)}
   return r}).filter(Boolean);
  const best=rows.reduce((m,r)=>r.load&&r.load.p>(m?m.load.p:0)?r:m,null);
  const rng=x=>`${fmt(x*(1-v.spread))}–${fmt(x*(1+v.spread))}`;
  const cell=(v2,far)=>v2==null?'<span class="sub">—</span>':far&&guess?`<span class="sub">${rng(v2)}</span>`:fmt(v2);
- const ap=guess?'≈':'';
+ const ap=guess?'≈':'',plan=ok?loadPlan(t.id):null;
+ if(plan)h+=`<div class="row item"><span>Best cargo for ${t.n}: ${plan.items.map(([g,n])=>`<b>${n} ${G[g].n}</b>${G[g].contra?' <span class="tag">illicit</span>':''}`).join(', ')}<div class="sub">Costs ${fmt(plan.cost)}g, about ${ap}${sg(plan.p)}g profit there${wages?' before wages':''}</div></span><button class="pri" data-act="buyload">Buy all</button></div>`;
  h+=`<div class="sub" style="margin-top:6px">${v.kind==='seen'?`Prices at ${t.n} as you last heard them, ${v.age?`${v.age} day${v.age>1?'s':''} ago`:'today'}. They may have moved since.`:`You've never had word from ${t.n}, so its prices are rough guesses. Visit, or hear from merchants and travelers, to learn them. A higher Trade stat narrows the guess.`}</div>`;
  h+=`<div class="scroll"><table class="cmp"><tr><th>Good</th><th class="n">Buy here</th><th class="n">Sell here</th><th class="n">Buy at ${t.n}</th><th class="n">Sell at ${t.n}</th><th class="n">Per unit</th><th class="n">Best load</th><th class="n">You carry</th></tr>`+
   rows.map(r=>`<tr class="${r===best?'best':''}"><td>${r.g.n}${gTags(r.g)}</td><td class="n">${cell(r.hb)}</td><td class="n">${cell(r.hs)}</td><td class="n">${cell(r.tb,1)}</td><td class="n">${cell(r.ts,1)}</td>
    <td class="n">${r.pr==null?'<span class="sub">—</span>':ap+sg(r.pr)}</td>
-   <td class="n">${r.load?`${ap}${sg(r.load.p)} <span class="sub">×${r.load.n}</span>`:''}</td>
+   <td class="n">${r.load?`${ap}${sg(r.load.p)} ${ok?`<button data-act="buyload" data-a="${r.g.id}" title="Buy ${r.load.n} ${r.g.n} to sell at ${t.n}">Buy ${r.load.n}</button>`:`<span class="sub">×${r.load.n}</span>`}`:''}</td>
    <td class="n">${r.have?`${r.have}${r.carry!=null?` (${ap}${sg(r.carry)})`:''}`:''}</td></tr>`).join('')+
-  `</table></div>${newsHtml(t.id)}<div class="sub" style="margin-top:4px">${best?`Best deal: <b class="good">${best.g.n}</b>, about ${sg(best.load.p-wages)}g after wages. `:free?'No full load looks profitable on this route. ':'No free cargo space. '}
-  <b>Best load</b> is the most profitable amount to buy here and sell at ${t.n}, up to your free space (${free}) and your purse. It allows for prices moving as you trade${rows.some(r=>PERISH[r.g.id])?' and for spoilage':''}: past a point, each extra unit earns less than it costs. <b>You carry</b> is your cargo's estimated profit there over what you paid.
+  `</table></div>${newsHtml(t.id)}<div class="sub" style="margin-top:4px">${best?`Best deal: <b class="good">${best.g.n}</b>, about ${sg(best.load.p-wages)}g after wages. `:free?'Nothing more looks worth buying for this route. ':'No free cargo space. '}
+  <b>Best load</b> is the most profitable amount to buy here and sell at ${t.n}, up to your free space (${free}) and your purse${wages?', less wages for the trip':''}. It allows for prices moving as you trade, for what you already carry${rows.some(r=>PERISH[r.g.id])?' and for spoilage':''}: past a point, each extra unit earns less than it costs. <b>You carry</b> is your cargo's estimated profit there over what you paid.
   ${wages?`Wages for the ${days}-day trip: <span class="bad">${fmt(wages)}g</span>.`:''}</div>`;
  d.innerHTML=h;
 }
@@ -1324,7 +1353,7 @@ function startScreen(){
   ${[['atk','Attack','More damage from any weapon'],['def','Defense','More HP, stronger armor'],['trv','Travel','Faster trips, fewer ambushes, better escapes'],['trd','Trade','Better prices (useful early, caps at 6)']].map(([k,n,d])=>
    `<div class="statrow"><span>${n}</span><b>${st[k]}</b><span><button data-s="${k}" data-d="-1" ${st[k]?'':'disabled'}>−</button> <button data-s="${k}" data-d="1" ${left?'':'disabled'}>+</button> <span class="sub">${d}</span></span></div>`).join('')}
   <h4>How to play</h4><ul class="sub" style="padding-left:18px;margin:4px 0">
-  <li>Click a town to compare its prices with yours, side by side. Double-click, or press Travel, to go.</li>
+  <li>Click a town to compare its prices with yours, side by side, and buy the best cargo for it in one press. Double-click, or press Travel, to go.</li>
   <li>Each region makes some goods cheaply and pays well for others. Trade between them.</li>
   <li>You only know a town's prices once you've been there or heard from travelers. Watch the news (▲ ▼) for shortages and gluts.</li>
   <li>Grain and wine spoil on long trips, and glass breaks in fights. Contracts on the Board pay a fixed price for deliveries.</li>
