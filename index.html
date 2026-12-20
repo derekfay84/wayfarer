@@ -980,6 +980,8 @@ function questDone(){
  if(q.final)unlockEnding(q.final);
  S.qs++;S.q=null;save();
 }
+// Changing sides, or joining despite bad blood, costs a payment that grows with how much the guild hates you
+const defectCost=k=>500+Math.max(0,-S.rep[k])*20;
 function checkExpel(){if(S.guild==='lantern'&&S.rep.lantern<-10){S.guild=null;S.q=null;S.qs=0;log('The Lanterns have expelled you from their order.','bad')}}
 function unlockEnding(k){
  if(S.endings[k])return;S.endings[k]=S.day;save();
@@ -1017,6 +1019,9 @@ const ACT={
   S.gold-=m.fee;S.hired[k]=1;const {key,fee,...mm}=m;S.party.push(mm);log(`${m.name} joins your party.`,'good');render()},
  dismiss:i=>{const m=S.party.splice(+i,1)[0];log(`${m.name} leaves your party.`);render()},
  ves:i=>{i=+i;const v=VES[i];if(!canBuyVes(i).ok)return;S.gold-=v.gold;for(const g in v.cost)addGood(g,-v.cost[g]);S.vessel=i;log(`You now travel by ${v.n}.`,'good');render()},
+ defect:k=>{const c=defectCost(k),o=S.guild;if(T[S.town].hall!==k||S.guild===k||S.gold<c||(k==='lantern'&&S.cargo.leaf))return;
+  S.gold-=c;S.rep[k]=Math.max(S.rep[k],0);S.rep[k==='lantern'?'gull':'lantern']-=25;S.guild=k;S.qs=0;S.q=null;
+  log(`${o?'You turned your coat and':'You paid your way and'} joined the ${k==='lantern'?'Lanterns':'Red Gulls'} (${fmt(c)}g).`,'good');render()},
  join:k=>{S.guild=k;S.qs=0;S.q=null;const o=k==='lantern'?'gull':'lantern';S.rep[o]-=25;log(`You joined the ${k==='lantern'?'Lanterns':'Red Gulls'}.`,'good');render()},
  quest:()=>{S.q=genQuest();log(`New quest: ${S.q.txt}`,'acc');render()},
  turnin:()=>{const q=S.q;if(q.type==='deliver'){addGood(q.good,-q.qty)}questDone();render()},
@@ -1206,13 +1211,16 @@ function pGuild(){
  h+=`<h4>${isL?'Lantern hall':'Gull den'}</h4><p class="sub">${isL?'The Lanterns keep the roads lawful. They hunt raiders, escort caravans and frown hard on Blackleaf. Their quests are demanding.':'The Red Gulls answer to no one. They raid, smuggle and grow rich. Their work starts easy and grows bloody.'}</p>`;
  if(!S.guild){
   const req=isL?(S.rep.lantern>=0&&!S.cargo.leaf):(S.rep.gull>=-10);
-  h+=`<button class="big pri" data-act="join" data-a="${t.hall}" ${req?'':'disabled'}>Join the ${nm}</button> <span class="sub">${req?'You cannot join both.':isL?'Requires Lantern standing ≥ 0 and no Blackleaf.':'Requires Gull standing ≥ −10.'}</span>`;
+  if(req)h+=`<button class="big pri" data-act="join" data-a="${t.hall}">Join the ${nm}</button> <span class="sub">You cannot join both.</span>`;
+  else h+=defectBtn(t.hall,nm,`Buy your way into the ${nm}`,isL?'They won\'t take you for free: that needs Lantern standing ≥ 0 and no Blackleaf.':'They won\'t take you for free: that needs Gull standing ≥ −10.');
  }else if(S.guild===t.hall){
   if(!q&&S.qs<5)h+=`<button class="big pri" data-act="quest">Ask for work</button>`;
   if(S.qs>=5)h+=`<p class="good">You have completed every task the ${nm} could offer. They greet you as a legend.</p>`;
- }else h+=`<p class="bad">The ${nm} eye you with open hostility.</p>`;
+ }else h+=`<p class="bad">The ${nm} eye you with open hostility.</p>`+defectBtn(t.hall,nm,`Defect to the ${nm}`,`You leave the ${isL?'Red Gulls':'Lanterns'} and lose your progress in their questline, but keep any ending you've earned.`);
  return h;
 }
+function defectBtn(k,nm,label,why){const c=defectCost(k),leaf=k==='lantern'&&S.cargo.leaf;
+ return `<div class="row item"><span>${label}<div class="sub">${why} Your ${nm} standing rises to at least 0, and the other side's falls by 25. The price grows the more the ${nm} dislike you.${leaf?' <span class="bad">Get rid of your Blackleaf first.</span>':''}</div></span><button class="pri" data-act="defect" data-a="${k}" ${S.gold<c||leaf?'disabled':''}>${fmt(c)}g</button></div>`}
 function pHero(){
  const L=S.look;const stat=(k,n,d)=>`<div class="statrow"><span>${n}</span><b>${S.st[k]}</b><span>${S.pts?`<button data-act="stat" data-a="${k}">+</button> `:''}<span class="sub">${d}</span></span></div>`;
  return `<div class="avatar">${avatarSvg(L,72)}<div><b>${S.name}</b><div class="sub">Level ${S.lvl} · ${fmt(S.xp)}/${fmt(xpNeed())} XP</div><div class="sub">Dmg ${pDmg().toFixed(1)} · Armor ${pArm().toFixed(1)}</div></div></div>

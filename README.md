@@ -82,7 +82,7 @@ If you lose a fight, you lose gold and half your cargo. Companions who fall in a
 | Outfitter | Weapons and armor. Wealthier towns stock better gear. |
 | Tavern | Rest, and hire or dismiss sellswords |
 | Wright | Vessels, paid for in goods as well as gold. Bigger vessels carry more cargo and more companions and travel farther. |
-| Guild | Join the Lanterns (◆) or the Red Gulls (▲) for a five-part questline |
+| Guild | Join the Lanterns (◆) or the Red Gulls (▲) for a five-part questline. At the other side's hall you can pay to defect; it costs 500g plus 20g for each point of standing below 0 with them, and restarts your questline. If your standing is too low to join for free, you can pay the same price to get in. |
 | Rule | Only in towns you own. Station a garrison, hold a feast, or answer the town's petitions to keep unrest down. |
 | Hero | Spend stat points, change your look, and see your record, your towns, the people you've crossed, and your endings |
 
